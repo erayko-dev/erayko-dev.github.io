@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Last Museum of Tomorrow</title>
+<meta name="description" content="An interactive museum from the year 2126. Six artifacts from possible futures show how today's choices become tomorrow's consequences.">
+<style>
+:root{--bg:#060a13;--bg2:#0b1222;--panel:#101a2e;--panel2:#16233d;--line:#22304d;--ink:#eaeef7;--muted:#97a3bb;--gold:#e9c46a;--r:18px;--c:#e9c46a}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow-x:hidden;min-height:100vh}
+h1,h2,h3,.serif{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;font-weight:600;letter-spacing:.01em}
+a{color:inherit}
+button{font:inherit;color:inherit;cursor:pointer}
+#stars{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+header#top{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;align-items:center;gap:14px;padding:10px 18px;background:rgba(6,10,19,.78);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+body[data-view="intro"] header#top{display:none}
+.brand{font-family:"Iowan Old Style",Georgia,serif;font-size:1.05rem;letter-spacing:.05em;cursor:pointer;white-space:nowrap;text-decoration:none;line-height:1.15}
+.brand small{color:var(--gold);display:block;font:600 .6rem/1.2 system-ui,sans-serif;letter-spacing:.26em;text-transform:uppercase}
+#dots{display:flex;gap:6px;margin-left:auto;align-items:center}
+#dots a{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:.78rem;font-weight:600;border:1px solid var(--line);color:var(--muted);text-decoration:none;transition:.2s}
+#dots a:hover{border-color:var(--c);color:var(--c)}
+#dots a.done{border-color:var(--c);color:var(--c)}
+#dots a.cur{background:var(--c);color:#06101a;border-color:var(--c)}
+#prog{font-size:.78rem;color:var(--muted);white-space:nowrap;margin-left:6px}
+main{position:relative;z-index:1}
+.view{display:none}
+.view.on{display:block;animation:fadein .6s ease both}
+@keyframes fadein{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.wrap{max-width:1180px;margin:0 auto;padding:92px 20px 50px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border-radius:999px;border:1px solid var(--gold);background:transparent;color:var(--gold);text-decoration:none;font-weight:600;letter-spacing:.02em;transition:.2s}
+.btn:hover{background:var(--gold);color:#07101c;transform:translateY(-1px)}
+.btn.solid{background:var(--gold);color:#07101c}
+.btn.solid:hover{filter:brightness(1.1)}
+.btn.sm{padding:8px 16px;font-size:.9rem}
+/* intro */
+#v-intro{min-height:100vh}
+.intro{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px 20px;gap:18px}
+.eyebrow{font:600 .72rem/1 system-ui,sans-serif;letter-spacing:.32em;text-transform:uppercase;color:var(--gold)}
+.intro h1{font-size:clamp(2.4rem,7vw,5.4rem);line-height:1.04;max-width:14ch}
+.intro h1 em{font-style:italic;color:var(--gold)}
+.year{font:600 clamp(2rem,5vw,3.2rem)/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;color:#9fe3ff;text-shadow:0 0 24px #4cc9f0aa}
+.intro p.lead{max-width:60ch;color:#c4cde0;font-size:1.08rem}
+.intro .row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+.scan{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px)}
+/* gallery */
+.hd{max-width:760px;margin-bottom:28px}
+.hd h2{font-size:clamp(1.8rem,4vw,2.8rem);line-height:1.15;margin:6px 0 10px}
+.hd p{color:var(--muted)}
+#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.art{display:block;text-decoration:none;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;transition:.3s;position:relative}
+.art:hover{transform:translateY(-6px);border-color:var(--c);box-shadow:0 18px 50px -18px var(--c)}
+.thumb{aspect-ratio:16/10;position:relative;overflow:hidden}
+.thumb svg{position:absolute;inset:0;width:100%;height:100%;transition:transform .8s}
+.art:hover .thumb svg{transform:scale(1.07)}
+.meta{padding:16px 18px 20px}
+.meta .n{font:600 .72rem/1 ui-monospace,Menlo,monospace;color:var(--c);letter-spacing:.2em}
+.meta h3{font-size:1.28rem;margin:6px 0 2px}
+.meta p{color:var(--muted);font-size:.92rem}
+.meta .go{display:inline-block;margin-top:12px;color:var(--c);font-size:.9rem;font-weight:600}
+.gal-actions{margin-top:30px;display:flex;gap:12px;flex-wrap:wrap}
+/* artifact page */
+.back{color:var(--muted);text-decoration:none;font-size:.9rem}
+.back:hover{color:var(--ink)}
+.ahead{margin:14px 0 22px}
+.ahead .num{font:600 .74rem/1 ui-monospace,Menlo,monospace;letter-spacing:.24em;color:var(--c)}
+.ahead h1{font-size:clamp(2rem,5vw,3.6rem);line-height:1.08;margin:8px 0 6px}
+.ahead p{color:var(--muted);font-size:1.05rem}
+.scene{position:relative;aspect-ratio:16/9;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);box-shadow:0 30px 80px -30px #000;background:#000;--x:50%;touch-action:pan-y}
+.scene>svg,.scene .after{position:absolute;inset:0;width:100%;height:100%}
+.scene .after{clip-path:inset(0 0 0 var(--x))}
+.scene .after svg{width:100%;height:100%;display:block}
+.handle{position:absolute;top:0;bottom:0;left:var(--x);width:3px;margin-left:-1.5px;background:#fff;box-shadow:0 0 18px #fff9;pointer-events:none}
+.handle i{position:absolute;top:50%;left:50%;width:42px;height:42px;margin:-21px;border-radius:50%;background:#fff;color:#0a1020;display:grid;place-items:center;font-style:normal;font-weight:700;box-shadow:0 4px 20px #0008}
+#rg{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0;z-index:3}
+.lab{position:absolute;top:12px;z-index:2;font:700 .7rem/1 system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase;padding:7px 11px;border-radius:999px;background:rgba(5,10,20,.72);backdrop-filter:blur(6px);pointer-events:none}
+.lab.l{left:12px}.lab.r{right:12px}
+.hot{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:rgba(255,255,255,.22);border:2px solid #fff;z-index:4;transition:opacity .25s,transform .2s}
+.hot::after{content:"";position:absolute;inset:-2px;border-radius:50%;border:2px solid #fff;animation:ping 2s ease-out infinite}
+.hot::before{content:"+";position:absolute;inset:0;display:grid;place-items:center;font-weight:700;color:#fff}
+.hot:hover,.hot.sel{transform:scale(1.15);background:var(--c)}
+.hot.off{opacity:0;pointer-events:none}
+@keyframes ping{from{transform:scale(1);opacity:.9}to{transform:scale(2.2);opacity:0}}
+.hint{color:var(--muted);font-size:.86rem;margin:10px 4px 0;text-align:center}
+.card,.note,.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px 22px}
+#hotcard{margin-top:14px;border-left:4px solid var(--c);display:none}
+#hotcard.on{display:block;animation:fadein .35s both}
+#hotcard b{font-family:Georgia,serif;font-size:1.15rem}
+#hotcard p{color:#c9d2e4;margin-top:4px}
+.note{margin-top:26px;background:linear-gradient(135deg,#1a1710,#120f08);border-color:#4a3d1c;font-family:ui-monospace,Menlo,Consolas,monospace}
+.note b{color:var(--gold);letter-spacing:.14em;font-size:.78rem;display:block;margin-bottom:6px}
+#tw{color:#e9dcb8;font-size:.95rem;line-height:1.7;min-height:5.5em}
+h2.sec{font-size:clamp(1.4rem,3vw,2rem);margin:44px 0 14px}
+h2.sec small{display:block;font:600 .7rem/1 system-ui,sans-serif;letter-spacing:.28em;text-transform:uppercase;color:var(--c);margin-bottom:8px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.tab{padding:9px 16px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);transition:.2s}
+.tab.on{background:var(--c);border-color:var(--c);color:#07101c;font-weight:600}
+.era{min-height:130px}
+.era h3{font-size:1.4rem;margin-bottom:6px}
+.era p{color:#cdd5e6;max-width:75ch}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:20px}
+.stat .big{font:600 clamp(2rem,4vw,2.9rem)/1 Georgia,serif;color:var(--c)}
+.stat p{margin:8px 0 10px;color:#d0d8e8;font-size:.97rem}
+.stat small{color:var(--muted);font-size:.76rem;display:block;border-top:1px solid var(--line);padding-top:8px}
+.choices{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.choice{text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;transition:.2s}
+.choice:hover{border-color:var(--c);transform:translateY(-2px)}
+.choice.on{border-color:var(--c);background:var(--panel2);box-shadow:0 0 0 1px var(--c) inset}
+.choice b{display:block;font-family:Georgia,serif;font-size:1.1rem;margin-bottom:4px}
+.choice span{color:var(--muted);font-size:.9rem}
+.out{margin-top:14px;display:none}
+.out.on{display:block;animation:fadein .4s both}
+.meter{height:14px;border-radius:99px;background:#0a1220;border:1px solid var(--line);overflow:hidden;margin:10px 0 6px}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff5d5d,#ffb84d,#5ddf8f);background-size:var(--bw,100%) 100%;transition:width 1s cubic-bezier(.2,.8,.2,1)}
+.meter-l{display:flex;justify-content:space-between;color:var(--muted);font-size:.8rem}
+.cta{margin-top:40px;display:grid;grid-template-columns:1.3fr 1fr;gap:16px}
+.cta .panel b{color:var(--c)}
+.pn{display:flex;justify-content:space-between;gap:12px;margin-top:34px;flex-wrap:wrap}
+/* lab */
+.gtabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.gtabs a{padding:9px 16px;border-radius:999px;border:1px solid var(--line);text-decoration:none;color:var(--muted);font-size:.92rem;transition:.2s}
+.gtabs a.on{background:var(--c);color:#07101c;border-color:var(--c);font-weight:600}
+.game{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:22px}
+.game h3{font-size:1.5rem}
+.game .sub{color:var(--muted);margin:4px 0 16px;max-width:70ch}
+.stat-row{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+.chip{padding:6px 12px;border-radius:999px;background:#0b1424;border:1px solid var(--line);font-size:.86rem;color:#d5dcec}
+.chip b{color:var(--c)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.tile{display:flex;gap:12px;align-items:center;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:#0c1527;transition:.2s}
+.tile:hover:not(:disabled){border-color:var(--c)}
+.tile.fixed{background:#0f2a22;border-color:#2fbf8a;opacity:.85}
+.tile .em{font-size:1.7rem}
+.tile small{display:block;color:var(--muted)}
+.tank{position:relative;height:150px;border:2px solid #4cc9f0;border-radius:10px 10px 22px 22px;overflow:hidden;background:#07111f;margin:10px 0}
+.tank i{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(#4cc9f0,#1b6fb8);transition:height .8s;box-shadow:0 -4px 18px #4cc9f099}
+.tank span{position:absolute;inset:0;display:grid;place-items:center;font-weight:700;text-shadow:0 1px 6px #000}
+.bar{height:10px;border-radius:99px;background:#0a1220;border:1px solid var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--c);transition:width .4s}
+.msg{margin-top:14px;padding:14px 18px;border-radius:14px;background:#0e2a20;border:1px solid #2fbf8a;display:none}
+.msg.bad{background:#2a1212;border-color:#e0584a}
+.msg.on{display:block;animation:fadein .4s both}
+.plots{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;max-width:640px}
+.plot{aspect-ratio:1;border-radius:10px;border:1px solid #3a2a18;background:#2a1d10;font-size:clamp(1rem,3vw,1.7rem);display:grid;place-items:center;transition:.15s}
+.plot:hover{border-color:#6bd16b;background:#33220f}
+.plot.t1{background:#17321a}.plot.t2{background:#1b3f1f}.plot.t3{background:#1f5025;border-color:#6bd16b}
+.row2{display:grid;grid-template-columns:1.4fr 1fr;gap:20px;align-items:start}
+.zoo{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
+.zoo span{font-size:1.6rem;filter:grayscale(1) brightness(.4);transition:.4s}
+.zoo span.on{filter:none;transform:scale(1.15)}
+.toggle{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:#0c1527;text-align:left;width:100%;margin-bottom:8px;transition:.2s}
+.toggle .sw{width:42px;height:24px;border-radius:99px;background:#1a2540;position:relative;flex:none;transition:.2s}
+.toggle .sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#8da0c8;transition:.2s}
+.toggle.on{border-color:var(--c)}
+.toggle.on .sw{background:var(--c)}
+.toggle.on .sw::after{left:21px;background:#07101c}
+.cityviz{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);aspect-ratio:16/10;background:#0b1730}
+.cityviz svg{width:100%;height:100%;display:block}
+#wlevel{transition:y 1.2s cubic-bezier(.2,.8,.2,1)}
+.sty{display:flex;gap:16px;flex-wrap:wrap}
+.story{font-family:Georgia,serif;font-size:1.12rem;line-height:1.75;color:#e0e6f4;max-width:70ch}
+.opts{display:grid;gap:10px;margin-top:16px;max-width:760px}
+.opt{text-align:left;padding:14px 18px;border-radius:14px;border:1px solid var(--line);background:#0c1527;transition:.2s}
+.opt:hover{border-color:var(--c);transform:translateX(4px)}
+.stamp{display:inline-block;border:4px solid #d94a3d;color:#d94a3d;padding:6px 18px;border-radius:8px;font:800 1.5rem/1 Georgia,serif;letter-spacing:.14em;transform:rotate(-6deg);margin:10px 0}
+.sl{display:grid;grid-template-columns:130px 1fr 52px;gap:10px;align-items:center;margin:8px 0;font-size:.92rem}
+.sl input{width:100%;accent-color:var(--c)}
+.chartbox{background:#08101f;border:1px solid var(--line);border-radius:14px;padding:10px}
+/* finale */
+.cert{max-width:820px;margin:0 auto;text-align:center;padding:48px 36px;border-radius:24px;background:linear-gradient(145deg,#171c2c,#0d1220);border:2px solid var(--gold);box-shadow:0 0 0 8px #0d1220,0 0 0 9px #e9c46a55,0 30px 90px -30px #000}
+.cert h2{font-size:clamp(1.8rem,5vw,3rem);margin:10px 0}
+.cert input{background:transparent;border:0;border-bottom:1px solid var(--gold);color:var(--ink);font:italic 1.4rem Georgia,serif;text-align:center;width:min(300px,80%);padding:4px;margin:6px}
+.cert ul{list-style:none;text-align:left;max-width:560px;margin:20px auto;color:#cbd4e6}
+.cert li{padding:8px 0;border-bottom:1px dashed var(--line)}
+.cert li b{color:var(--gold)}
+footer{position:relative;z-index:1;border-top:1px solid var(--line);padding:26px 20px 50px;color:var(--muted);font-size:.84rem}
+footer .in{max-width:1180px;margin:0 auto}
+footer summary{cursor:pointer;color:var(--ink);font-weight:600}
+footer ul{margin:10px 0 0 18px}
+footer li{margin:4px 0}footer a{color:#b9c6e0}footer a:hover{color:var(--gold)}
+.credits{color:#c4cde0;font-size:.92rem;letter-spacing:.04em;margin-top:18px}.credits b{color:var(--gold);font-weight:600}
+.banner{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:28px;padding:16px 22px;border-radius:var(--r);border:1px solid var(--gold);background:linear-gradient(90deg,#2a2210,#141a2a)}
+.picked{display:inline-block;margin-top:8px;font-size:.78rem;color:var(--muted)}
+.fut{display:grid;grid-template-columns:auto 1fr auto;gap:6px 12px;align-items:center;text-align:left;max-width:560px;margin:18px auto;font-size:.92rem}
+.fut .bar{height:8px}
+.verdict{font-family:Georgia,serif;font-size:1.15rem;color:var(--gold);margin:6px 0 0}
+body[data-view="intro"] footer{display:none}
+/* svg animation */
+.rain{stroke:#bfe6ff;stroke-width:1.6;animation:fall 1s linear infinite}
+@keyframes fall{from{transform:translateY(0)}to{transform:translateY(500px)}}
+.drift{animation:drift 26s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translateX(60px)}}
+.sway{transform-box:fill-box;transform-origin:50% 100%;animation:sway 4s ease-in-out infinite alternate}
+@keyframes sway{from{transform:rotate(-2deg)}to{transform:rotate(2deg)}}
+.spin{transform-box:fill-box;transform-origin:center;animation:spin 7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.bob{animation:bob 3s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(7px)}}
+.rip{transform-box:fill-box;transform-origin:center;animation:rip 3.2s ease-out infinite;fill:none;stroke:#fff;stroke-opacity:.6}
+@keyframes rip{from{transform:scale(.3);opacity:1}to{transform:scale(1.4);opacity:0}}
+.smoke{animation:smoke 7s linear infinite;opacity:0}
+@keyframes smoke{0%{transform:translate(0,0) scale(.6);opacity:0}15%{opacity:.7}100%{transform:translate(30px,-150px) scale(2.4);opacity:0}}
+.glow{animation:glow 2.6s ease-in-out infinite alternate}
+@keyframes glow{from{opacity:.45}to{opacity:1}}
+.wave{animation:wave 7s ease-in-out infinite alternate}
+@keyframes wave{to{transform:translateX(-50px)}}
+.fish{animation:fish 14s linear infinite}
+@keyframes fish{from{transform:translateX(-80px)}to{transform:translateX(900px)}}
+.dust{animation:dust 9s linear infinite}
+@keyframes dust{from{transform:translateX(-30px)}to{transform:translateX(840px)}}
+.walk{animation:walk 1.6s ease-in-out infinite alternate}
+@keyframes walk{to{transform:translateY(-3px)}}
+.fly{animation:fly 12s linear infinite}
+@keyframes fly{from{transform:translateX(-60px)}to{transform:translateX(880px)}}
+@media(max-width:860px){
+ #grid,.stats,.choices{grid-template-columns:1fr}
+ .cta,.row2{grid-template-columns:1fr}
+ #dots a{width:26px;height:26px;font-size:.7rem}#prog{display:none}
+ .brand small{display:none}
+ .brand{font-size:.8rem;white-space:normal;max-width:84px}
+ #dots{gap:4px}
+ .hot{width:30px;height:30px;margin:-15px 0 0 -15px}
+ .sl{grid-template-columns:100px 1fr 44px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{body{background:#fff}header,footer,#stars,.noprint{display:none!important}.cert{box-shadow:none}}
+</style>
+</head>
+<body data-view="intro">
+<canvas id="stars"></canvas>
+<header id="top">
+  <a class="brand serif" href="#gallery">The Last Museum<small>of Tomorrow · Year 2126</small></a>
+  <nav id="dots"></nav><span id="prog"></span>
+</header>
+<main>
+  <section id="v-intro" class="view">
+    <div class="scan"></div>
+    <div class="intro">
+      <span class="eyebrow">Temporal Archaeology Division</span>
+      <div class="year" id="yr">2026</div>
+      <h1>The Last Museum of <em>Tomorrow</em></h1>
+      <p class="lead">We are time archaeologists from the year 2126. We have travelled back to bring you six artifacts from possible futures. They are not predictions. They are consequences, waiting on the choices you make today.</p>
+      <div class="row"><a class="btn solid" href="#gallery">Enter the museum →</a><a class="btn" href="#lab">Skip to the Solutions Lab</a></div>
+      <p class="credits" id="credits"></p><p style="color:var(--muted);font-size:.8rem;margin-top:4px">Presenting? Press F11 for full screen. Shift + ← / → moves between artifacts.</p>
+    </div>
+  </section>
+  <section id="v-gallery" class="view"><div class="wrap">
+    <div class="hd"><span class="eyebrow">Main hall · Six artifacts</span><h2>Press an artifact to examine it</h2><p>Each artifact is an object recovered from a possible 2126. Inside you'll find what the world used to be like, what changed, the real evidence behind it, and a choice that could change the ending.</p></div>
+    <div id="grid"></div>
+    <div class="gal-actions"><a class="btn" href="#lab">🧪 Open the Solutions Lab</a><a class="btn solid" id="endbtn" href="#end" style="display:none">🏛️ Collect your certificate</a></div>
+  </div></section>
+  <section id="v-art" class="view"></section>
+  <section id="v-lab" class="view"><div class="wrap">
+    <div class="hd"><span class="eyebrow">Solutions Lab</span><h2>Now you try it</h2><p>Every artifact has a game where you test real solutions. Can you change the ending?</p></div>
+    <div class="gtabs" id="gtabs"></div><div id="gbox"></div>
+  </div></section>
+  <section id="v-end" class="view"><div class="wrap" id="endbox"></div></section>
+</main>
+<footer><div class="in"><details><summary>Sources and a note on honesty</summary>
+<p style="margin-top:10px">The 2126 scenes are fictional scenarios built for this project. The statistics beside them are real and come from the sources below. "Meters" and game numbers are simplified teaching models, not forecasts.</p>
+<ul><li><a href="https://washdata.org" target="_blank" rel="noopener">WHO/UNICEF Joint Monitoring Programme, Progress on household drinking water, sanitation and hygiene 2000–2022 (2023)</a></li><li><a href="https://www.unwater.org" target="_blank" rel="noopener">UN-Water and FAO AQUASTAT: water withdrawals by sector (agriculture ≈ 70%); UNICEF: time spent collecting water (2016)</a></li><li><a href="https://www.science.org/journal/sciadv" target="_blank" rel="noopener">Mekonnen &amp; Hoekstra (2016), "Four billion people facing severe water scarcity", Science Advances</a></li><li><a href="https://www.fao.org/forest-resources-assessment" target="_blank" rel="noopener">FAO, Global Forest Resources Assessment 2020; FAO &amp; UNEP, The State of the World's Forests 2020</a></li><li><a href="https://livingplanet.panda.org" target="_blank" rel="noopener">WWF / Zoological Society of London, Living Planet Report 2024</a></li><li><a href="https://www.ipcc.ch/report/ar6/wg1/" target="_blank" rel="noopener">IPCC Sixth Assessment Report, Working Group I (2021); IPCC Special Report on the Ocean and Cryosphere (2019). Sea-level figures are relative to 1995–2014</a></li><li><a href="https://www.worldbank.org" target="_blank" rel="noopener">World Bank, Groundswell Part 2: Acting on Internal Climate Migration (2021)</a></li><li><a href="https://www.internal-displacement.org" target="_blank" rel="noopener">IDMC, Global Report on Internal Displacement (2023)</a></li><li><a href="https://www.fao.org/publications" target="_blank" rel="noopener">FAO, IFAD, UNICEF, WFP &amp; WHO, The State of Food Security and Nutrition in the World 2024; FAO, Global Food Losses and Food Waste (2011)</a></li><li><a href="https://www.un.org/en/climatechange" target="_blank" rel="noopener">United Nations Climate Action: causes and effects of climate change</a></li><li><a href="https://ember-energy.org" target="_blank" rel="noopener">Ember, Global Electricity Review 2024</a></li><li><a href="https://www.irena.org" target="_blank" rel="noopener">IRENA, Renewable Power Generation Costs in 2022 (2023)</a></li></ul></details></div></footer>
+<script>
+/* ================= SCENES (SVG, 800x450) ================= */
+const R=seed=>{let s=seed;return()=>{s=(s*16807)%2147483647;return(s-1)/2147483646}};
+const SVG=inner=>`<svg viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${inner}</svg>`;
+const LG=(u,id,stops,vert=true)=>`<linearGradient id="${u}${id}" x1="0" y1="0" x2="${vert?0:1}" y2="${vert?1:0}">${stops.map(([o,c])=>`<stop offset="${o}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+const person=(x,y,s=1,c='#111',can=false)=>`<g transform="translate(${x} ${y}) scale(${s})"><g class="walk" style="animation-delay:-${(x%7)/4}s" fill="${c}"><circle cx="0" cy="-33" r="5.5"/><rect x="-5" y="-27" width="10" height="18" rx="4"/><rect x="-4" y="-10" width="3" height="10"/><rect x="1" y="-10" width="3" height="10"/>${can?'<rect x="6" y="-17" width="8" height="10" rx="1.5" fill="#b33"/>':''}</g></g>`;
+const pine=(x,y,s,c1,c2)=>`<g transform="translate(${x} ${y}) scale(${s})"><rect x="-4" y="-26" width="8" height="26" fill="#5a3a22"/><path d="M0-118 L26-62 H-26Z" fill="${c1}"/><path d="M0-92 L34-38 H-34Z" fill="${c2}"/><path d="M0-64 L42-18 H-42Z" fill="${c1}"/></g>`;
+const oak=(x,y,s,c1,c2)=>`<g transform="translate(${x} ${y}) scale(${s})"><rect x="-5" y="-48" width="10" height="48" fill="#5a3a22"/><circle cx="0" cy="-78" r="30" fill="${c1}"/><circle cx="-24" cy="-56" r="22" fill="${c2}"/><circle cx="24" cy="-56" r="22" fill="${c2}"/></g>`;
+const house=(x,y,w,h,c,roof)=>`<g><rect x="${x}" y="${y-h}" width="${w}" height="${h}" fill="${c}"/><path d="M${x-5} ${y-h} L${x+w/2} ${y-h-w*.5} L${x+w+5} ${y-h}Z" fill="${roof}"/><rect x="${x+w*.4}" y="${y-h*.6}" width="${w*.2}" height="${h*.6}" fill="#0004"/><rect x="${x+w*.1}" y="${y-h*.7}" width="${w*.16}" height="${w*.16}" fill="#ffe9a8" opacity=".85"/></g>`;
+const stump=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-26 0 V24 a26 8 0 0 0 52 0 V0Z" fill="#5a3a22"/><ellipse cx="0" cy="0" rx="26" ry="8" fill="#d2a468"/><ellipse cx="0" cy="0" rx="19" ry="5.6" fill="none" stroke="#9a6a34" stroke-width="1.2"/><ellipse cx="0" cy="0" rx="12" ry="3.4" fill="none" stroke="#9a6a34" stroke-width="1.2"/><ellipse cx="0" cy="0" rx="5" ry="1.5" fill="none" stroke="#9a6a34" stroke-width="1.2"/></g>`;
+const cloud=(x,y,s=1,o=.95)=>`<g transform="translate(${x} ${y}) scale(${s})" fill="#fff" opacity="${o}"><ellipse cx="0" cy="0" rx="70" ry="22"/><ellipse cx="38" cy="-12" rx="46" ry="22"/><ellipse cx="-34" cy="-10" rx="40" ry="18"/></g>`;
+const birdsV=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path class="fly" style="animation-delay:-${x/20}s" d="M-8 0 Q-4 -6 0 0 Q4 -6 8 0" fill="none" stroke="#222" stroke-width="1.6"/></g>`;
+const SKY=(u,stops)=>`<defs>${LG(u,'sky',stops)}</defs><rect width="800" height="450" fill="url(#${u}sky)"/>`;
+
+/* city shared by sea scenes */
+const BLD=[[40,60,150],[100,50,205],[150,62,125],[212,80,245],[292,56,170],[348,70,262],[418,60,195],[478,52,140],[530,80,225],[610,58,175],[668,70,215],[738,62,130]];
+const city=(u,dark)=>`<defs><pattern id="${u}win" width="11" height="15" patternUnits="userSpaceOnUse"><rect x="2.5" y="3" width="5" height="7" fill="#ffd97a" opacity="${dark?.5:.75}"/></pattern></defs>`+BLD.map(([x,w,h],i)=>`<g><rect x="${x}" y="${340-h}" width="${w}" height="${h}" fill="${dark?['#2c3b4a','#344656','#27384a'][i%3]:['#8fa5bd','#a3b5c9','#7f97b0'][i%3]}"/><rect x="${x}" y="${340-h}" width="${w}" height="${h}" fill="url(#${u}win)"/>${i%3===0?`<rect x="${x+w/2-1}" y="${340-h-22}" width="2" height="22" fill="#cdd"/>`:''}</g>`).join('');
+
+const SC={};
+
+/* 1 WATER */
+SC.water={
+b:u=>{const r=R(7);let rain='';for(let i=0;i<48;i++){const x=Math.floor(r()*800),l=10+r()*10;rain+=`<line class="rain" x1="${x}" y1="-30" x2="${x-4}" y2="${-30+l}" style="animation-delay:-${(r()*1.2).toFixed(2)}s;animation-duration:${(.7+r()*.5).toFixed(2)}s"/>`}
+return SVG(`<defs>${LG(u,'sky',[[0,'#5fb8ee'],[1,'#d9f2ff']])}${LG(u,'lk',[[0,'#46aaf0'],[1,'#1b6fb8']])}</defs><rect width="800" height="450" fill="url(#${u}sky)"/><circle cx="650" cy="78" r="36" fill="#fff6c8"/><g class="drift">${cloud(170,70,1.1)}${cloud(470,105,1)}${cloud(700,60,.8)}</g>${rain}
+<path d="M0 270 Q120 200 260 250 T520 232 T800 250 V450H0Z" fill="#7cc7a0"/><path d="M0 322 Q200 282 400 322 T800 302 V450H0Z" fill="#4fae6b"/>
+<ellipse cx="400" cy="374" rx="310" ry="64" fill="url(#${u}lk)"/><ellipse class="rip" cx="300" cy="370" rx="40" ry="10"/><ellipse class="rip" cx="480" cy="388" rx="50" ry="12" style="animation-delay:-1.4s"/><ellipse class="rip" cx="380" cy="360" rx="30" ry="8" style="animation-delay:-2.2s"/>
+${house(40,318,46,34,'#e8d3a8','#b5533c')}${house(100,312,40,30,'#f0e0bd','#c06a3c')}${oak(210,330,.8,'#3f9e55','#2f8a48')}${oak(660,320,.7,'#3f9e55','#2f8a48')}${oak(730,330,.9,'#2f8a48','#3f9e55')}${birdsV(100,150)}${birdsV(260,190,.8)}`)},
+a:u=>{const r=R(11);let cr='';for(let i=0;i<20;i++){const x=130+r()*540,y=340+r()*70;let d=`M${x.toFixed(0)} ${y.toFixed(0)}`;for(let k=0;k<3;k++)d+=` l${((r()-.5)*40).toFixed(0)} ${((r()-.5)*16).toFixed(0)}`;cr+=`<path d="${d}" stroke="#3b2415" stroke-width="1.6" fill="none"/>`}
+let dust='';for(let i=0;i<14;i++)dust+=`<circle class="dust" cx="0" cy="${60+r()*300|0}" r="${1+r()*2}" fill="#f4c88a" opacity=".5" style="animation-delay:-${(r()*9).toFixed(1)}s;animation-duration:${6+r()*6|0}s"/>`;
+return SVG(`<defs>${LG(u,'sky',[[0,'#2b1410'],[.55,'#8a3d1a'],[1,'#e8a15a']])}<radialGradient id="${u}gl"><stop offset="0" stop-color="#8fe0ff" stop-opacity=".9"/><stop offset="1" stop-color="#8fe0ff" stop-opacity="0"/></radialGradient></defs><rect width="800" height="450" fill="url(#${u}sky)"/><circle cx="180" cy="190" r="95" fill="#f6b26b" opacity=".4"/>
+<path d="M0 300 Q200 268 400 300 T800 290 V450H0Z" fill="#5b3522"/><ellipse cx="400" cy="378" rx="310" ry="64" fill="#8a5a3a"/>${cr}
+<path d="M110 330 l0-70 M110 290 l-26-30 M110 275 l22-28" stroke="#2a1a10" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M60 340 l0-50 M60 310 l-16-18" stroke="#2a1a10" stroke-width="4" fill="none"/>
+<circle class="glow" cx="560" cy="270" r="90" fill="url(#${u}gl)"/>
+<rect x="515" y="335" width="90" height="62" fill="#1d222c" stroke="#3b4252"/><rect x="525" y="345" width="70" height="14" fill="#2a303c"/><text x="560" y="356" font-size="8" fill="#e9c46a" text-anchor="middle" font-family="Georgia,serif" letter-spacing="1.5">THE LAST DROP</text>
+<path d="M522 335 V245 Q522 205 560 205 Q598 205 598 245 V335Z" fill="#cfe8ff" fill-opacity=".14" stroke="#d8eeff" stroke-width="1.5"/><path d="M560 236 C576 258 582 272 560 288 C538 272 544 258 560 236Z" fill="#6fd3ff" stroke="#fff" stroke-width="1"/><ellipse cx="552" cy="262" rx="3" ry="6" fill="#fff" opacity=".7"/>
+${person(648,398,1.1,'#0d0d10',true)}${person(688,398,1,'#0d0d10',true)}${person(722,398,.92,'#0d0d10',true)}${person(754,398,.82,'#0d0d10')}${person(780,398,.74,'#0d0d10',true)}${dust}`)}
+};
+
+/* 2 FOREST */
+SC.forest={
+b:u=>{const r=R(23);let back='',mid='',front='';for(let i=0;i<15;i++)back+=pine(i*56+r()*24,320,.62+r()*.15,'#2f6b3a','#3d8b4a');for(let i=0;i<10;i++)mid+=(i%2?pine:oak)(i*84+r()*30,382,.95+r()*.2,'#357a42','#46994f');for(let i=0;i<5;i++)front+=(i%2?oak:pine)(i*190+60+r()*40,445,1.45+r()*.2,'#276a35','#379149');
+return SVG(`<defs>${LG(u,'sky',[[0,'#a7e0a0'],[1,'#f6f3b8']])}</defs><rect width="800" height="450" fill="url(#${u}sky)"/><circle cx="650" cy="40" r="46" fill="#fffbd0"/><g class="glow" fill="#fff9c4" opacity=".2"><path d="M650 0 L380 450 L470 450Z"/><path d="M650 0 L520 450 L610 450Z"/><path d="M650 0 L250 450 L320 450Z"/></g>
+<rect y="330" width="800" height="120" fill="#3f7a3a"/>${back}<rect y="372" width="800" height="80" fill="#4b8d45"/>${mid}
+<g transform="translate(250 392)"><ellipse cx="0" cy="-22" rx="22" ry="11" fill="#a0693a"/><rect x="-16" y="-14" width="3.4" height="18" fill="#8a5630"/><rect x="-8" y="-14" width="3.4" height="18" fill="#8a5630"/><rect x="8" y="-14" width="3.4" height="18" fill="#8a5630"/><rect x="15" y="-14" width="3.4" height="18" fill="#8a5630"/><path d="M16 -26 L27 -46" stroke="#a0693a" stroke-width="7" stroke-linecap="round"/><ellipse cx="30" cy="-48" rx="8" ry="5" fill="#a0693a"/><path d="M28 -52 l-6 -12 m6 12 l4 -14 m-4 14 l12 -8" stroke="#5a3a22" stroke-width="1.6" fill="none"/></g>${front}${birdsV(90,120)}${birdsV(300,90,.9)}${birdsV(480,140,.7)}`)},
+a:u=>{let sm='';for(let i=0;i<5;i++)sm+=`<ellipse class="smoke" cx="${520+i*55}" cy="360" rx="26" ry="18" fill="#4b4b50" style="animation-delay:-${i*1.4}s"/>`;
+return SVG(`<defs>${LG(u,'sky',[[0,'#5c5f68'],[.6,'#a9a091'],[1,'#d8c4a0']])}</defs><rect width="800" height="450" fill="url(#${u}sky)"/><circle cx="640" cy="90" r="40" fill="#e2c9a0" opacity=".5"/>
+<path d="M0 330 Q200 300 400 332 T800 318 V450H0Z" fill="#7a6246"/><rect y="352" width="800" height="100" fill="#6b5238"/>${sm}
+${stump(70,385,.9)}${stump(165,410,1.15)}${stump(255,372,.8)}${stump(330,420,1.25)}${stump(430,380,.85)}${stump(530,405,1.35)}${stump(620,375,.9)}${stump(690,418,1.1)}
+<g transform="translate(760 340)"><rect x="-4" y="-120" width="8" height="120" fill="#4a3624"/><circle cx="0" cy="-130" r="18" fill="#6d7a4b"/><circle cx="-12" cy="-112" r="12" fill="#5d6a3f"/></g>
+<g><rect x="355" y="396" width="90" height="14" rx="7" fill="#7b5a36"/><rect x="365" y="383" width="90" height="14" rx="7" fill="#6b4b2b"/><ellipse cx="445" cy="403" rx="5" ry="7" fill="#d2a468"/></g>`)}
+};
+
+/* 3 SEA */
+SC.sea={
+b:u=>SVG(`<defs>${LG(u,'sky',[[0,'#69b8ee'],[1,'#e8f6ff']])}${LG(u,'sea',[[0,'#3fa5e8'],[1,'#1d6fb4']])}</defs><rect width="800" height="450" fill="url(#${u}sky)"/><circle cx="130" cy="70" r="34" fill="#fff6c8"/><g class="drift">${cloud(420,80,1)}${cloud(640,130,.8)}</g>${city(u,false)}
+<rect y="340" width="800" height="110" fill="url(#${u}sea)"/><g class="wave" fill="#fff" opacity=".35"><path d="M-60 360 q25 -9 50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 V366 H-60Z"/></g>
+<g transform="translate(500 395)"><g class="bob"><path d="M-30 0 h60 l-10 14 h-40Z" fill="#c4452f"/><path d="M0 0 V-34 L22 -4Z" fill="#fff"/><rect x="-1" y="-36" width="2" height="36" fill="#444"/></g></g>${birdsV(300,170)}${birdsV(420,140,.8)}`),
+a:u=>{const r=R(5);let fish='';for(let i=0;i<5;i++)fish+=`<g class="fish" style="animation-delay:-${i*3}s;animation-duration:${12+i*2}s"><g transform="translate(0 ${255+i*34})"><path d="M0 0 q14 -9 28 0 q-14 9 -28 0z M26 0 l10 -7 v14z" fill="${['#ffb347','#ff7b54','#ffd166','#9be7ff','#ffb347'][i]}"/></g></g>`;
+return SVG(`<defs>${LG(u,'sky',[[0,'#26363f'],[.6,'#6d8f93'],[1,'#d19a66']])}${LG(u,'sea',[[0,'#1f8aa3'],[1,'#07283a']])}</defs><rect width="800" height="450" fill="url(#${u}sky)"/><circle cx="640" cy="170" r="60" fill="#f2b072" opacity=".6"/>${city(u,true)}
+<rect x="0" y="215" width="800" height="240" fill="url(#${u}sea)" opacity=".86"/><g class="wave" fill="#8fe0f0" opacity=".55"><path d="M-60 215 q25 -10 50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 V230 H-60Z"/></g>
+<g opacity=".13" fill="#fff"><path d="M120 215 L60 450 H120Z"/><path d="M360 215 L320 450 H400Z"/><path d="M590 215 L560 450 H640Z"/></g>
+<g transform="translate(640 340)"><rect x="-2" y="-110" width="4" height="110" fill="#2d3a40"/><rect x="-9" y="-130" width="18" height="34" rx="4" fill="#1b2328"/><circle class="glow" cx="0" cy="-122" r="5" fill="#ff4d4d"/></g>${fish}
+<g transform="translate(300 206) rotate(-8)"><g class="bob"><path d="M-34 0 h68 l-12 16 h-44Z" fill="#8a3a2a"/><path d="M0 0 V-36 L24 -4Z" fill="#ddd"/></g></g><rect y="440" width="800" height="10" fill="#031420" opacity=".7"/>${birdsV(220,110)}${birdsV(380,90,.8)}`)}
+};
+
+/* 4 MIGRATION */
+SC.migration={
+b:u=>{let rows='';for(let i=0;i<7;i++)rows+=`<path d="M0 ${330+i*14} Q400 ${318+i*14} 800 ${334+i*14}" stroke="${i%2?'#d7c55a':'#6ebd5c'}" stroke-width="10" fill="none" opacity=".85"/>`;
+return SVG(`<defs>${LG(u,'sky',[[0,'#8fd0ff'],[1,'#fff0c9']])}</defs><rect width="800" height="450" fill="url(#${u}sky)"/><circle cx="660" cy="80" r="42" fill="#fff3b8"/><g class="drift">${cloud(160,70,.9)}${cloud(520,110,.8)}</g>
+<path d="M0 262 Q200 210 360 252 T800 240 V450H0Z" fill="#8cc58a"/><rect y="320" width="800" height="130" fill="#5bae56"/>${rows}
+<path d="M360 300 Q420 340 380 450 L520 450 Q470 340 520 300Z" fill="#59b0e8" opacity=".9"/>
+${house(40,320,54,40,'#efd9ad','#b5533c')}${house(120,312,46,36,'#f3e4c4','#c06a3c')}${house(204,324,50,38,'#e8d3a8','#a8472f')}${oak(300,330,.7,'#3f9e55','#2f8a48')}
+${person(120,372,.9,'#7a4a2a')}${person(220,386,.9,'#8a3a3a')}${person(300,372,.8,'#3a5a8a')}${birdsV(180,150)}`)},
+a:u=>{let dunes='',wind='';for(let i=0;i<9;i++)wind+=`<path class="dust" d="M0 ${70+i*34} h${40+i*6}" stroke="#ffe3b0" stroke-width="1.4" opacity=".35" style="animation-delay:-${i*1.2}s;animation-duration:${6+i}s"/>`;
+const cara=[440,480,517,552,586,618].map((x,i)=>person(x,402,1-i*.04,'#150c08',i%2===0)).join('');
+return SVG(`<defs>${LG(u,'sky',[[0,'#5d2418'],[.6,'#d9733a'],[1,'#f6c26b']])}<radialGradient id="${u}g"><stop offset="0" stop-color="#ffe9a8"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient></defs><rect width="800" height="450" fill="url(#${u}sky)"/><circle cx="560" cy="210" r="140" fill="url(#${u}g)" opacity=".55"/><circle cx="560" cy="210" r="64" fill="#ffd98a"/>
+<path d="M0 340 Q160 290 330 336 T800 320 V450H0Z" fill="#b5663a"/><path d="M0 390 Q220 350 420 392 T800 376 V450H0Z" fill="#8f4a2a"/>${wind}
+<g transform="translate(706 395)"><rect x="-44" y="-150" width="22" height="150" fill="#2a1a14"/><rect x="22" y="-150" width="22" height="150" fill="#2a1a14"/><path d="M-44 -150 Q0 -205 44 -150Z" fill="#2a1a14"/><path class="glow" d="M-22 0 V-135 Q0 -165 22 -135 V0Z" fill="#ffd98a" opacity=".85"/><text x="0" y="-168" font-size="9" fill="#ffd98a" text-anchor="middle" letter-spacing="2" font-family="Georgia,serif">GATE 12</text></g>${cara}
+<g transform="translate(440 52) rotate(-3)"><rect width="190" height="112" rx="8" fill="#f4ead0" stroke="#b08d57" stroke-width="2"/><rect x="10" y="10" width="170" height="20" rx="3" fill="#2d4a3e"/><text x="95" y="25" font-size="12" fill="#f4ead0" text-anchor="middle" font-family="Georgia,serif" letter-spacing="2">MIGRATION PASS</text><text x="14" y="52" font-size="9" fill="#4a3d2a" font-family="monospace">CLASS C · TEMPORARY</text><text x="14" y="68" font-size="9" fill="#4a3d2a" font-family="monospace">ORIGIN: REGION LOST</text><text x="14" y="84" font-size="9" fill="#4a3d2a" font-family="monospace">VALID: 2126 · 1 YEAR</text><circle cx="148" cy="82" r="20" fill="none" stroke="#c0392b" stroke-width="3"/><text x="148" y="85" font-size="8" fill="#c0392b" text-anchor="middle" font-weight="700">STAMPED</text></g>`)}
+};
+
+/* 5 FOOD */
+SC.food={
+b:u=>{const r=R(31);let w='';for(let row=0;row<5;row++)for(let i=0;i<46;i++){const x=i*18+r()*10-6,y=330+row*24,h=48+r()*12;w+=`<g transform="translate(${x.toFixed(0)} ${y})"><g class="sway" style="animation-delay:-${(r()*4).toFixed(1)}s"><path d="M0 0 V${-h.toFixed(0)}" stroke="#c9a640" stroke-width="2"/><ellipse cx="0" cy="${-h-8}" rx="3.4" ry="9" fill="#e7c356"/></g></g>`}
+return SVG(`<defs>${LG(u,'sky',[[0,'#8fd0ff'],[1,'#fff3c4']])}</defs><rect width="800" height="450" fill="url(#${u}sky)"/><circle cx="640" cy="70" r="40" fill="#fff3b8"/><g class="drift">${cloud(180,70,.9)}${cloud(470,100,.7)}</g><path d="M0 300 Q220 270 420 300 T800 290 V450H0Z" fill="#9fbf6a"/><rect y="320" width="800" height="130" fill="#b99a4c"/>
+<g transform="translate(60 320)"><rect width="140" height="80" fill="#b5392b"/><path d="M-10 0 L70 -52 L150 0Z" fill="#8c2a20"/><rect x="48" y="30" width="44" height="50" fill="#5a1d16"/></g>${w}
+<g transform="translate(262 418)"><path d="M-40 -24 h80 l-10 36 h-60Z" fill="#9a6a34"/><circle cx="-16" cy="-30" r="12" fill="#e04b3a"/><circle cx="6" cy="-34" r="12" fill="#f0a030"/><circle cx="24" cy="-28" r="11" fill="#7ac14d"/><circle cx="-2" cy="-24" r="10" fill="#e04b3a"/></g>${birdsV(150,130)}`)},
+a:u=>{const r=R(41);let w='';for(let i=0;i<34;i++){const x=40+r()*720,y=345+r()*60,h=14+r()*18,d=(r()-.5)*20;w+=`<path d="M${x.toFixed(0)} ${y.toFixed(0)} q${(d/2).toFixed(0)} ${-h/2} ${d.toFixed(0)} ${-h.toFixed(0)}" stroke="#7b6431" stroke-width="1.6" fill="none"/>`}let cr='';for(let i=0;i<16;i++){const x=r()*800,y=350+r()*90;cr+=`<path d="M${x.toFixed(0)} ${y.toFixed(0)} l${((r()-.5)*50).toFixed(0)} ${((r()-.5)*14).toFixed(0)} l${((r()-.5)*30).toFixed(0)} ${((r()-.5)*10).toFixed(0)}" stroke="#6b4a2a" stroke-width="1.4" fill="none"/>`}
+const crow=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><g class="bob"><ellipse cx="0" cy="0" rx="11" ry="7" fill="#15151a"/><circle cx="9" cy="-6" r="5" fill="#15151a"/><path d="M13 -6 l7 2 l-7 2z" fill="#aa8a3a"/></g></g>`;
+return SVG(`<defs>${LG(u,'sky',[[0,'#9c917f'],[1,'#e9d6b2']])}</defs><rect width="800" height="450" fill="url(#${u}sky)"/><circle cx="640" cy="80" r="38" fill="#f0e2c0" opacity=".7"/><path d="M0 310 Q200 290 400 312 T800 300 V450H0Z" fill="#b9a273"/><rect y="330" width="800" height="120" fill="#a98b57"/>${cr}${w}
+<g transform="translate(70 330)"><rect width="140" height="70" fill="#6e4b43"/><path d="M-10 0 L70 -46 L150 0Z" fill="#4e3630"/><rect x="48" y="26" width="44" height="44" fill="#2b1a16"/></g>
+${crow(560,330,1.2)}${crow(610,318,1)}${crow(700,150,.9)}${crow(740,130,.8)}
+<g transform="translate(640 420) rotate(-12)"><path d="M-40 -24 h80 l-10 36 h-60Z" fill="#9a6a34"/><ellipse cx="0" cy="-24" rx="40" ry="6" fill="#2b1a10"/></g><g transform="translate(730 428)"><ellipse cx="0" cy="0" rx="24" ry="6" fill="#d8d2c4"/><path d="M-22 0 q22 22 44 0z" fill="#e9e3d4"/><rect x="26" y="-4" width="26" height="3" fill="#bbb" transform="rotate(-18 26 -4)"/></g>`)}
+};
+
+/* 6 ENERGY */
+SC.energy={
+b:u=>{let sm='';for(let i=0;i<4;i++)sm+=`<circle class="smoke" cx="${135+i*0}" cy="268" r="20" fill="#59534d" style="animation-delay:-${i*1.8}s"/><circle class="smoke" cx="${190}" cy="260" r="18" fill="#59534d" style="animation-delay:-${i*1.8+.9}s"/><circle class="smoke" cx="${245}" cy="268" r="20" fill="#59534d" style="animation-delay:-${i*1.8+.4}s"/>`;
+return SVG(`<defs>${LG(u,'sky',[[0,'#7a7068'],[.7,'#b9aa92'],[1,'#d9b98a']])}</defs><rect width="800" height="450" fill="url(#${u}sky)"/><circle cx="640" cy="120" r="46" fill="#e29a55" opacity=".6"/><path d="M0 330 Q220 300 420 330 T800 316 V450H0Z" fill="#5d5a52"/><rect y="352" width="800" height="100" fill="#46433d"/>
+<g fill="#2f2c29"><rect x="60" y="290" width="260" height="76"/><rect x="120" y="262" width="30" height="40"/><rect x="175" y="250" width="30" height="52"/><rect x="230" y="262" width="30" height="40"/></g><g fill="#ffcf6b" opacity=".6"><rect x="80" y="310" width="16" height="10"/><rect x="110" y="310" width="16" height="10"/><rect x="140" y="310" width="16" height="10"/></g>${sm}
+<g stroke="#222" stroke-width="3" fill="none"><path d="M360 352 l30 -120 l30 120 M368 300 h44 M374 270 h32"/><path d="M360 352 h60" /><path d="M520 352 l30 -120 l30 120 M528 300 h44 M534 270 h32"/><path d="M390 236 Q485 262 550 236" stroke-width="1.6"/></g>
+<g transform="translate(600 410)"><rect x="-28" y="-18" width="56" height="16" rx="4" fill="#933"/><rect x="-16" y="-30" width="30" height="14" rx="3" fill="#a44"/><circle cx="-16" cy="-1" r="6" fill="#111"/><circle cx="16" cy="-1" r="6" fill="#111"/></g><rect y="360" width="800" height="3" fill="#8a8272" opacity=".5"/>`)},
+a:u=>{const turb=(x,y,h,s)=>`<g><rect x="${x-2.5}" y="${y-h}" width="5" height="${h}" fill="#f4f7fa"/><g transform="translate(${x} ${y-h})"><g class="spin" style="animation-duration:${s}s"><g stroke="#f4f7fa" stroke-width="4" stroke-linecap="round"><path d="M0 0 L0 -${h*.5}"/><path d="M0 0 L${h*.43} ${h*.25}"/><path d="M0 0 L-${h*.43} ${h*.25}"/></g></g><circle r="5" fill="#dfe8ee"/></g></g>`;
+let panels='';for(let r=0;r<3;r++)for(let c=0;c<6;c++)panels+=`<path d="M${430+c*30-r*8} ${378+r*14} h26 l-5 11 h-26Z" fill="#1e4a8a" stroke="#9fd0ff" stroke-width=".8"/>`;
+return SVG(`<defs>${LG(u,'sky',[[0,'#4fc3e8'],[1,'#dff8ee']])}</defs><rect width="800" height="450" fill="url(#${u}sky)"/><circle cx="130" cy="80" r="40" fill="#fff6c0"/><g class="drift">${cloud(330,80,.9)}${cloud(640,60,.7)}</g>
+<path d="M0 300 Q200 258 420 300 T800 282 V450H0Z" fill="#7fcf9a"/><path d="M0 352 Q220 322 420 352 T800 340 V450H0Z" fill="#4fb36d"/>
+${turb(520,330,150,6)}${turb(620,322,170,8)}${turb(725,334,130,5)}${panels}
+<g transform="translate(655 382)"><rect width="120" height="42" rx="6" fill="#d9e4ee" stroke="#8aa0b4"/><rect class="glow" x="10" y="10" width="26" height="22" rx="3" fill="#2ee6a6"/><rect class="glow" x="42" y="10" width="26" height="22" rx="3" fill="#2ee6a6" style="animation-delay:-.7s"/><rect class="glow" x="74" y="10" width="26" height="22" rx="3" fill="#2ee6a6" style="animation-delay:-1.4s"/><path d="M104 6 l-8 14 h8 l-4 12" stroke="#1b6" stroke-width="2.4" fill="none"/></g>
+<g fill="#cfe0ee" opacity=".92"><rect x="60" y="290" width="30" height="70"/><rect x="96" y="262" width="34" height="98"/><rect x="136" y="300" width="28" height="60"/><rect x="170" y="276" width="32" height="84"/><rect x="208" y="304" width="40" height="56"/></g><g fill="#2ee6a6" opacity=".8"><rect x="68" y="300" width="6" height="6"/><rect x="104" y="272" width="6" height="6"/><rect x="116" y="290" width="6" height="6"/><rect x="178" y="288" width="6" height="6"/></g>
+<g transform="translate(300 408)"><rect x="-26" y="-16" width="52" height="14" rx="5" fill="#2ee6a6"/><rect x="-14" y="-26" width="28" height="12" rx="4" fill="#9ff5d6"/><circle cx="-14" cy="-1" r="5" fill="#123"/><circle cx="14" cy="-1" r="5" fill="#123"/></g>${birdsV(260,170)}${birdsV(160,200,.8)}`)}
+};
+/* ================= CONTENT ================= */
+/* ✏️ EDIT HERE: put your team's names and school. They appear on the intro screen and the certificate. */
+const TEAM={names:['Archaeologist 1','Archaeologist 2'],school:'Your School',event:'Year 10 IGCSE Project'};
+const ART=[
+{id:'water',n:1,name:"The Last Drop of Rain",theme:"Water scarcity & inequality",accent:'#4cc9f0',
+ tag:"The final rain ever bottled, and who got to drink it.",
+ note:{h:"FIELD NOTE 001 · DRY BASIN, SECTOR 7",t:"We found a sealed glass vessel holding a single drop of rainwater, guarded like a crown jewel. Locals say it fell eleven years ago: the last rain this valley ever saw. Nobody dares to open it. Everyone remembers what it was worth."},
+ before:{h:"When rain still filled the lake",p:"For most of human history, rain refilled rivers, lakes and underground aquifers about as fast as people used them. Water felt endless: you turned a tap and it simply came. Whole villages grew around lakes like this one."},
+ turn:{h:"The turning point",p:"Demand kept climbing. Farming alone takes about 70% of the fresh water people withdraw. Groundwater was pumped faster than rain could refill it, droughts got harsher, and those with money drilled deeper wells while the poorest were left with dry ones. Scarcity is partly about nature, and partly about who gets served first."},
+ after:{h:"2126: water worth guarding",p:"In this possible future the lake is a cracked bowl of dust. Water is rationed, priced and defended. Families queue for hours with jerrycans while the wealthy buy private supply. The thing that was once free fell one last time, and we put it under glass."},
+ stats:[{n:2.2,dec:1,suf:" billion",l:"people lack safely managed drinking water",s:"WHO/UNICEF JMP, 2023"},{n:70,suf:"%",l:"of the fresh water people withdraw goes to agriculture",s:"FAO / UN-Water"},{n:4,suf:" billion",l:"people face severe water scarcity at least one month a year",s:"Mekonnen & Hoekstra, Science Advances, 2016"}],
+ hot:[{s:'b',x:30,y:80,h:"The lake",p:"Think of a lake as a bank account: rain is the deposit, pumping and evaporation are the withdrawals. For centuries, deposits matched withdrawals."},
+      {s:'b',x:21,y:20,h:"Rain clouds",p:"Rain refills rivers and underground aquifers. But aquifers can take hundreds or thousands of years to fill, so pumping them dry is a one-way trip on a human timescale."},
+      {s:'a',x:70,y:56,h:"The last drop",p:"This is the physical artifact our team builds: a single drop under a glass dome on a museum plinth. It turns something we treat as ordinary into something priceless, which is exactly what scarcity does."},
+      {s:'a',x:88,y:80,h:"The queue",p:"UNICEF reports that women and girls worldwide spend around 200 million hours every day collecting water. That is time not spent in school or at work."},
+      {s:'a',x:58,y:86,h:"The cracked lakebed",p:"When a lake dries, the mud shrinks and cracks. The Aral Sea shrank dramatically after the rivers feeding it were diverted for irrigation. Ships were left stranded in sand."}],
+ choices:[{t:"Keep going as we are",d:"More wells, deeper wells, no limits.",m:12,o:"Aquifers collapse, prices explode, and whoever can pay survives. 2126 looks exactly like the artifact you just examined."},
+          {t:"Fix leaks and waste",d:"Efficiency first.",m:55,o:"Repairing leaking pipes, drip irrigation and water reuse stretch every drop. Scarcity is delayed, but unequal access remains if the rules don't change."},
+          {t:"Protect it and share it fairly",d:"Efficiency plus fair rules.",m:86,o:"Protected watersheds, affordable water for everyone and shared river agreements. The lake stays alive, and nobody's day depends on a queue."}],
+ meter:"Water security in 2126 (illustrative)",
+ action:"Turn the tap off while brushing. A running tap pours out roughly 6 litres a minute or more, so two minutes of brushing wastes over 10 litres, twice a day.",
+ game:"Drop Defenders"},
+
+{id:'forest',n:2,name:"The Trees That Never Grew",theme:"Loss of forests & biodiversity",accent:'#6bd16b',
+ tag:"A tree's whole life in rings, with nothing left to follow it.",
+ note:{h:"FIELD NOTE 002 · THE STUMP FIELDS",t:"We recovered a cross-section of a tree, its rings neatly counted. Beyond it: nothing. No younger tree stands for three hundred kilometres. We call these 'the trees that never grew'. Every one of them was cut before it could drop a seed."},
+ before:{h:"A forest full of life",p:"Forests once covered a much larger share of the planet's land. Every layer, from canopy to branches to soil, is a home for different species. One forest can shelter birds, mammals, insects and fungi that all depend on each other, while its roots hold the soil and its leaves cool the air."},
+ turn:{h:"The turning point",p:"Forests were cleared for farmland, cattle pasture, palm oil, timber and roads. Around 10 million hectares of forest were lost every year between 2015 and 2020. When a forest is cut, species lose their homes, soil washes away, and the carbon stored in the wood returns to the air as CO₂."},
+ after:{h:"2126: the stump fields",p:"Where the forest stood there is a grey plain of stumps. Rivers run brown, rainfall is less reliable, and the animals that depended on the canopy exist only in museum drawers. A forest takes centuries to grow and an afternoon to remove."},
+ stats:[{n:420,suf:" million ha",l:"of forest lost to deforestation since 1990, an area about the size of the European Union",s:"FAO, Global Forest Resources Assessment 2020"},{n:73,suf:"%",l:"average fall in monitored wildlife populations since 1970",s:"WWF / ZSL, Living Planet Report 2024"},{n:80,suf:"%",l:"of the world's amphibian species live in forests",s:"FAO & UNEP, State of the World's Forests 2020"}],
+ hot:[{s:'b',x:25,y:62,h:"The canopy",p:"The canopy shelters most forest animals and keeps the ground below cool and wet. Remove it and the soil dries out and heats up within days."},
+      {s:'b',x:31,y:80,h:"The deer",p:"Large animals need connected forest to find food, mates and shelter. Cut a road through the middle and populations split into small groups that struggle to survive."},
+      {s:'a',x:66,y:90,h:"Tree rings",p:"Each ring is one year. Wide rings mean wet years, thin rings mean drought. A tree that is 100 years old took 100 years to make, and it falls in minutes."},
+      {s:'a',x:94,y:47,h:"The last tree",p:"A single isolated tree cannot support a forest ecosystem. Wildlife needs connected habitat, and the soil needs thousands of roots working together."}],
+ choices:[{t:"Keep clearing",d:"Cheapest land, fastest profit.",m:10,o:"Species vanish before we even name them, rainfall patterns shift, and stored carbon pours into the air. 2126 is the stump field."},
+          {t:"Plant trees, ignore old forests",d:"Plantations as a fix.",m:40,o:"Planting helps, but a young single-species plantation holds far fewer species and stores less carbon than an old forest. You can't swap one for the other."},
+          {t:"Protect what stands, restore the rest",d:"Old forests first.",m:86,o:"Protecting existing forests, respecting Indigenous land rights and restoring degraded land is the cheapest, fastest way to keep both species and carbon."}],
+ meter:"Forest cover in 2126 (illustrative)",
+ action:"Choose recycled paper and FSC-certified wood, and ask where the palm oil in your food and cosmetics comes from.",
+ game:"Replant the Forest"},
+
+{id:'sea',n:3,name:"The Drowned City",theme:"Rising sea levels",accent:'#3a86ff',
+ tag:"A skyline you can only visit by boat.",
+ note:{h:"FIELD NOTE 003 · THE SALT QUARTER",t:"We found a street sign three floors beneath the waterline, still readable. A fish swam past the traffic light while we recorded this. The tide here no longer goes out. Locals call it 'the Stay'."},
+ before:{h:"A coast that stayed put",p:"For thousands of years sea level was fairly stable, so people built harbours, cities and farms right on the shore. Coastlines felt permanent. Maps could be trusted."},
+ turn:{h:"The turning point",p:"Burning fossil fuels warms the planet. Warmer water expands, and melting glaciers and ice sheets add water to the oceans. Global sea level rose about 20 cm between 1901 and 2018, and the rate is speeding up. It doesn't stop when emissions stop: the oceans respond slowly, so sea level keeps rising for centuries."},
+ after:{h:"2126: the drowned city",p:"In this possible future the lower floors are underwater. Subway lines have become reefs, flood walls are a daily chore, and entire districts were given up. People didn't leave because of one dramatic wave, but because the high tide reached the second floor again and again."},
+ stats:[{n:20,suf:" cm",l:"global sea-level rise between 1901 and 2018",s:"IPCC AR6, 2021"},{n:3.7,dec:1,suf:" mm/yr",l:"rate of rise in 2006–2018, and increasing",s:"IPCC AR6, 2021"},{n:680,suf:" million",l:"people live in low-lying coastal zones",s:"IPCC Special Report on the Ocean and Cryosphere, 2019"}],
+ hot:[{s:'b',x:33,y:40,h:"The waterfront skyline",p:"Most of the world's largest cities sit on a coast or a river delta, because ports built trade. That is exactly why sea level matters so much."},
+      {s:'b',x:20,y:84,h:"The shoreline",p:"A coastline looks permanent, but it is just where the sea happens to be today. In the last ice age, sea level was well over 100 metres lower."},
+      {s:'a',x:58,y:50,h:"The waterline",p:"Water doesn't rise like a bathtub. Storm surges ride on top of higher seas, so floods that used to come once a century start arriving every few years."},
+      {s:'a',x:80,y:55,h:"The traffic light",p:"Infrastructure is built for the sea level of the day it was designed: drains, subways, power stations and roads all fail when the water is higher than the plan."},
+      {s:'a',x:72,y:66,h:"Fish in the street",p:"Saltwater also poisons wells and farmland near the coast, long before a building is fully underwater."}],
+ choices:[{t:"Do nothing",d:"Highest-emission path.",m:10,o:"On the highest-emission path (SSP5-8.5) the IPCC median is about 0.77 m of sea-level rise by 2100, and it keeps going afterwards."},
+          {t:"Build sea walls only",d:"Defend, don't prevent.",m:40,o:"Walls protect rich cities for a while but are expensive, and the water still rises. Poorer coasts and small island states get left behind."},
+          {t:"Cut emissions fast, and adapt",d:"Slow the rise, prepare for the rest.",m:80,o:"On the lowest-emission path (SSP1-1.9) the IPCC median is about 0.38 m by 2100. Less rise means smaller, cheaper defences and fewer people forced to move."}],
+ meter:"Coastal safety in 2126 (illustrative)",
+ action:"Back cleaner transport and electricity, and support mangroves and wetlands, which soften waves and protect coasts for free.",
+ game:"Coastline Simulator"},
+
+{id:'migration',n:4,name:"The Migration Pass",theme:"Climate migration",accent:'#ff9f43',
+ tag:"A card that decides where you're allowed to belong.",
+ note:{h:"FIELD NOTE 004 · GATE 12",t:"A laminated card, its edges worn from handling: 'Climate Migration Pass, Class C, temporary.' It lists a home region that no longer appears on the map. It was checked, stamped and checked again at every gate along the way."},
+ before:{h:"When home was home",p:"For most people, home was where their family had farmed or fished for generations. People moved for work or adventure, but nobody had to flee because the land itself stopped working."},
+ turn:{h:"The turning point",p:"Droughts, floods, storms and failed harvests pushed families off their land. The World Bank estimates that up to 216 million people could move within their own countries by 2050 because of climate change, across six world regions. Most climate migration happens inside countries: people leave dying farmland for cities that aren't ready for them."},
+ after:{h:"2126: the pass",p:"In this possible future, millions walk toward gates where a card decides who may enter. The pass is temporary, categories decide your rights, and the line outside is miles long. Those who did least to cause the climate crisis carry the heaviest cost."},
+ stats:[{n:216,suf:" million",l:"possible internal climate migrants by 2050 in six regions (pessimistic scenario)",s:"World Bank, Groundswell, 2021"},{n:32.6,dec:1,suf:" million",l:"internal displacements caused by disasters in 2022, the highest in a decade",s:"IDMC, Global Report on Internal Displacement, 2023"},{n:80,suf:"%",l:"possible cut in climate migration with strong climate and development action",s:"World Bank, Groundswell, 2021"}],
+ hot:[{s:'b',x:9,y:66,h:"Home",p:"Home isn't just a building. It's a farm, a school, relatives and a language, and all of it is lost at once when a family has to leave."},
+      {s:'b',x:36,y:80,h:"The fields",p:"Rain-fed farming supports hundreds of millions of families. When rainy seasons fail repeatedly, there is simply no harvest to fall back on."},
+      {s:'a',x:66,y:85,h:"The caravan",p:"Most climate movement is not dramatic crossings between continents. It's slow, within countries, from farms to cities, and cities must be ready for it."},
+      {s:'a',x:88,y:62,h:"Gate 12",p:"There is currently no legal category of 'climate refugee' in international refugee law. Our 2126 pass is an imagined answer to that gap."},
+      {s:'a',x:66,y:24,h:"The pass",p:"The pass lists a region that no longer exists. A card cannot replace a home, but a fair and planned system can protect people while they rebuild."}],
+ choices:[{t:"Ignore it",d:"Deal with it when it arrives.",m:10,o:"People are forced to move with no plan: overcrowded cities, rising tension and closed borders. A humanitarian crisis at scale."},
+          {t:"Close the borders",d:"Keep problems outside.",m:30,o:"Walls don't remove the cause. People still move, often into greater danger, and the cost lands on the poorest countries."},
+          {t:"Help people stay, or move safely",d:"Adaptation plus planning.",m:86,o:"Climate-proof farming and early warnings let people stay if they wish. Planned, legal pathways protect those who must move. The World Bank estimates strong action could cut internal climate migration by up to 80%."}],
+ meter:"Human security in 2126 (illustrative)",
+ action:"Remember that climate migrants are people, not a threat or a statistic. Support organisations that help communities adapt where they live.",
+ game:"The Journey of Amara"},
+
+{id:'food',n:5,name:"The Empty Harvest",theme:"Food insecurity",accent:'#f4c542',
+ tag:"A basket that should have been full.",
+ note:{h:"FIELD NOTE 005 · THE GRAIN BELT",t:"The basket was found in a barn, woven by hand for a harvest that never came. Beside it: a bowl, a spoon, and a seed packet marked 'save for next year'. Empty."},
+ before:{h:"When the fields were full",p:"Farming depends on a delicate balance: enough rain, steady temperatures, healthy soil and pollinators. In good years the fields of the Grain Belt turned gold, and food seemed to arrive on shelves on its own."},
+ turn:{h:"The turning point",p:"Heatwaves, droughts and floods hit harvests more often, while soil wore out. About a third of all food produced was lost or wasted before anyone ate it. Prices spiked when harvests failed, and the poorest households, who spend the biggest share of their income on food, were hit first."},
+ after:{h:"2126: the empty harvest",p:"In this possible future the fields that should be golden are bleached stubble. Crows pick over dust. The world doesn't run out of food everywhere at once. It runs out where people are poorest and the weather is worst."},
+ stats:[{n:733,suf:" million",l:"people faced hunger in 2023, about 1 in 11 worldwide",s:"FAO et al., SOFI 2024"},{n:2.33,dec:2,suf:" billion",l:"people were moderately or severely food insecure in 2023",s:"FAO et al., SOFI 2024"},{t:"⅓",l:"of all food produced is lost or wasted",s:"FAO"}],
+ hot:[{s:'b',x:30,y:75,h:"The golden fields",p:"Wheat, rice and maize provide a huge share of the world's calories. They are grown in a narrow band of climates, and that band is shifting."},
+      {s:'b',x:33,y:90,h:"A full basket",p:"Food was never just about farming. Storage, transport and fair prices decide whether a harvest actually reaches a plate."},
+      {s:'a',x:62,y:75,h:"The dry field",p:"Crops need water at exact times. A heatwave during flowering can ruin a harvest even if the rest of the year was fine."},
+      {s:'a',x:80,y:92,h:"The empty basket",p:"Hunger is usually about access and income, not only supply. The poorest families are hit first when prices spike."},
+      {s:'a',x:88,y:33,h:"The crows",p:"Fewer pollinators and more pests are part of the same story: healthy farmland is an ecosystem, not a factory."}],
+ choices:[{t:"Business as usual",d:"Same farming, same waste.",m:12,o:"Harvests fail more often, prices spike, and hunger rises where people are already struggling."},
+          {t:"Grow more, waste the same",d:"More land, more fertiliser.",m:40,o:"More fertiliser and more land boost yields for a while, but strain soil, emit more greenhouse gas, and a third of the food still ends up in the bin."},
+          {t:"Resilient farms, less waste",d:"Smarter, steadier, fairer.",m:86,o:"Drought-tolerant crops, healthy soil, drip irrigation, better storage and less waste keep harvests steadier and put food where it's needed."}],
+ meter:"Food security in 2126 (illustrative)",
+ action:"Plan meals, store food properly and finish leftovers. Cutting food waste is one of the fastest ways to cut emissions too.",
+ game:"Fill the Harvest"},
+
+{id:'energy',n:6,name:"The Energy of Tomorrow",theme:"The future of energy",accent:'#2ee6a6',
+ tag:"The one artifact from a future we can still choose.",
+ note:{h:"FIELD NOTE 006 · THE BRIGHT COAST",t:"Not every artifact we bring back is a warning. This one is a working battery from a city that kept its lights on without burning anything. It still holds a charge. We think it's a message: it is possible."},
+ before:{h:"The fossil age",p:"For over a century, cheap coal, oil and gas powered our factories, homes and cars. It built the modern world, and it filled the air with carbon dioxide."},
+ turn:{h:"The turning point",p:"Fossil fuels cause over three-quarters of global greenhouse gas emissions. But the cost of solar power fell by around 89% between 2010 and 2022, and wind and batteries followed. In many places the cheapest new electricity became clean. The turning point wasn't a miracle. It was a choice, repeated millions of times."},
+ after:{h:"2126: the energy of tomorrow",p:"In this possible future, wind, solar, hydro, geothermal and storage power the city. The air is clear, energy bills are steadier, and power is made close to where it's used. This artifact isn't a warning. It's an invitation."},
+ stats:[{n:75,pre:"over ",suf:"%",l:"of global greenhouse gas emissions come from fossil fuels",s:"United Nations"},{n:30,suf:"%",l:"of the world's electricity came from renewables in 2023",s:"Ember, Global Electricity Review 2024"},{n:89,suf:"%",l:"fall in the cost of solar photovoltaic power, 2010–2022",s:"IRENA, 2023"}],
+ hot:[{s:'b',x:22,y:56,h:"The chimneys",p:"Burning coal and gas releases CO₂, which traps heat for centuries. It also releases tiny particles that harm lungs, even far from the plant."},
+      {s:'b',x:46,y:55,h:"The power lines",p:"A grid built for a few big power plants has to change for many small ones, such as rooftop solar and wind farms. Smart grids are the new plumbing."},
+      {s:'a',x:78,y:34,h:"Wind turbines",p:"A single modern turbine can supply electricity for thousands of homes. Wind often blows hardest when the sun isn't shining, so the two work well together."},
+      {s:'a',x:64,y:88,h:"Solar panels",p:"In roughly an hour and a half, the sunlight reaching Earth carries about as much energy as humanity uses in a whole year. The challenge is catching it, storing it and moving it."},
+      {s:'a',x:90,y:89,h:"The battery",p:"Storage is the missing piece: batteries save surplus midday sunshine for the evening peak. Try it yourself in the Solutions Lab."}],
+ choices:[{t:"Stay on fossil fuels",d:"Familiar and fully built.",m:15,o:"Emissions stay high, temperatures keep climbing, and every other artifact in this museum gets worse."},
+          {t:"Half and half",d:"Some renewables, new fossil plants too.",m:50,o:"Emissions fall too slowly, and costly fossil plants pile up that nobody wants to switch off. It's progress, but not enough."},
+          {t:"Go all in on clean power + storage",d:"Plus using less energy.",m:90,o:"Solar, wind, hydro, geothermal, smarter grids and batteries, plus efficiency. The other five artifacts become much less likely."}],
+ meter:"Climate stability in 2126 (illustrative)",
+ action:"Switch off standby devices, choose efficient appliances, and if your family can, ask about a green electricity tariff.",
+ game:"Power the City"}
+];
+const byId=Object.fromEntries(ART.map(a=>[a.id,a]));
+/* ================= APP ================= */
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let visited=new Set(store.get('visited',[]));
+let picks=store.get('picks',{});
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let cleanup=()=>{};
+const G={};
+
+function buildNav(cur){
+  $('#dots').innerHTML=ART.map(a=>`<a href="#a-${a.id}" title="${a.name}" style="--c:${a.accent}" class="${visited.has(a.id)?'done':''} ${cur===a.id?'cur':''}">${a.n}</a>`).join('')+`<a href="#lab" title="Solutions Lab" style="--c:#e9c46a" class="${cur==='lab'?'cur':''}">🧪</a>`;
+  $('#prog').textContent=visited.size+'/6 examined';
+}
+function show(name){$$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+name));document.body.dataset.view=name;window.scrollTo(0,0)}
+
+function route(){
+  cleanup();cleanup=()=>{};
+  const h=location.hash.replace(/^#/,''),m=h.match(/^(a|lab)-(\w+)$/),v=m?m[1]:(h||'intro'),id=m?m[2]:'';
+  if(v==='gallery')renderGallery();
+  else if(v==='a'&&byId[id])renderArt(byId[id]);
+  else if(v==='lab')renderLab(byId[id]?id:'water');
+  else if(v==='end')renderEnd();
+  else{show('intro');buildNav('');yearCount();const real=!TEAM.names.some(n=>/^Archaeologist \d$/.test(n));$('#credits').innerHTML=real?`Curated by <b>${esc(TEAM.names.join(' & '))}</b> · ${esc(TEAM.school)}`:''}
+}
+addEventListener('hashchange',route);
+
+function yearCount(){const el=$('#yr');if(reduce){el.textContent='2126';return}let t0;const f=t=>{t0=t0||t;const p=Math.min(1,(t-t0)/2800);el.textContent=Math.round(2026+100*(1-Math.pow(1-p,3)));if(p<1&&document.body.dataset.view==='intro')requestAnimationFrame(f)};requestAnimationFrame(f)}
+
+function renderGallery(){
+  show('gallery');buildNav('');
+  $('#grid').innerHTML=ART.map(a=>`<a class="art" href="#a-${a.id}" style="--c:${a.accent}"><div class="thumb">${SC[a.id].a('g'+a.id)}</div><div class="meta"><span class="n">ARTIFACT 0${a.n}</span><h3>${a.name}</h3><p>${a.theme}</p><span class="go">${visited.has(a.id)?'✓ Examined · open again':'Press to examine →'}</span>${picks[a.id]!=null?`<br><span class="picked">Your path: ${esc(a.choices[picks[a.id]].t)}</span>`:''}</div></a>`).join('');
+  $('#endbtn').style.display=visited.size>=6?'inline-flex':'none';
+  $('#endbtn').innerHTML=Object.keys(picks).length>=6?'🏛️ See your 2126 &amp; certificate':'🏛️ Collect your certificate';
+}
+
+function renderArt(a){
+  visited.add(a.id);store.set('visited',[...visited]);show('art');buildNav(a.id);
+  const i=ART.indexOf(a),prev=ART[(i+5)%6],next=ART[(i+1)%6];
+  const hs=a.hot.map((h,k)=>`<button class="hot" data-k="${k}" data-side="${h.s}" data-x="${h.x}" style="left:${h.x}%;top:${h.y}%" aria-label="Investigate: ${h.h}"></button>`).join('');
+  const stats=a.stats.map(s=>`<div class="stat"><div class="big">${s.t?s.t:`${s.pre||''}<b data-n="${s.n}" data-dec="${s.dec||0}">0</b>${s.suf||''}`}</div><p>${s.l}</p><small>Source: ${s.s}</small></div>`).join('');
+  const lab=a.id==='energy'?['FOSSIL AGE','2126 · CLEAN']:['BEFORE','2126'];
+  $('#v-art').innerHTML=`<div class="wrap" style="--c:${a.accent}">
+  <a class="back" href="#gallery">← Back to the main hall</a>
+  <div class="ahead"><span class="num">ARTIFACT 0${a.n} / 06</span><h1>${a.name}</h1><p>${a.theme} · ${a.tag}</p></div>
+  <div class="scene" id="sc"><div class="before" style="position:absolute;inset:0">${SC[a.id].b('b'+a.id)}</div><div class="after">${SC[a.id].a('a'+a.id)}</div>
+   <span class="lab l" style="color:${a.id==='energy'?'#ffcf8a':'#9fe3ff'}">◀ ${lab[0]}</span><span class="lab r" style="color:#ffd18a">${lab[1]} ▶</span>
+   ${hs}<div class="handle"><i>⇄</i></div><input id="rg" type="range" min="0" max="100" value="50" aria-label="Compare before and 2126"></div>
+  <p class="hint">Drag the slider to travel through time · press the glowing + dots to investigate</p>
+  <div class="card" id="hotcard"></div>
+  <div class="note"><b>${a.note.h}</b><p id="tw"></p></div>
+  <h2 class="sec"><small>Three eras</small>How we got here</h2>
+  <div class="tabs"><button class="tab on" data-e="b">Before</button><button class="tab" data-e="t">The turning point</button><button class="tab" data-e="a">2126</button></div>
+  <div class="card era" id="era"></div>
+  <h2 class="sec"><small>The evidence</small>These numbers are real</h2><div class="stats">${stats}</div>
+  <h2 class="sec"><small>Your move</small>Choose your path</h2>
+  <div class="choices">${a.choices.map((c,k)=>`<button class="choice" data-k="${k}"><b>${c.t}</b><span>${c.d}</span></button>`).join('')}</div>
+  <div class="card out" id="out"><p id="outp"></p><div class="meter"><i id="mt"></i></div><div class="meter-l"><span>${a.meter}</span><span id="mv"></span></div></div>
+  <div class="cta"><div class="panel"><b>One thing you can do this week</b><p style="margin-top:6px;color:#d0d8e8">${a.action}</p></div><div class="panel" style="display:flex;flex-direction:column;justify-content:center;gap:10px"><b>Think you can change the ending?</b><a class="btn solid" style="justify-content:center;background:${a.accent};border-color:${a.accent}" href="#lab-${a.id}">▶ Play: ${a.game}</a></div></div>
+  ${visited.size>=6?`<div class="banner"><span><b style="color:var(--gold)">All six artifacts examined.</b> <span style="color:var(--muted)">See the future your choices built.</span></span><a class="btn solid sm" href="#end">🏛️ Your 2126 →</a></div>`:''}
+  <div class="pn"><a class="btn sm" href="#a-${prev.id}">← ${prev.name}</a><a class="btn sm" href="#a-${next.id}">${next.name} →</a></div></div>`;
+  const sc=$('#sc'),rg=$('#rg');
+  const setX=v=>{sc.style.setProperty('--x',v+'%');$$('.hot',sc).forEach(h=>{const x=+h.dataset.x,vis=h.dataset.side==='b'?x<v-2:x>v+2;h.classList.toggle('off',!vis)})};
+  rg.oninput=()=>setX(+rg.value);setX(50);
+  $$('.hot',sc).forEach(h=>h.onclick=()=>{const d=a.hot[+h.dataset.k];const c=$('#hotcard');c.innerHTML=`<b>${d.h}</b><p>${d.p}</p>`;c.classList.add('on');$$('.hot',sc).forEach(x=>x.classList.remove('sel'));h.classList.add('sel')});
+  const eras={b:a.before,t:a.turn,a:a.after};
+  const setEra=k=>{$('#era').innerHTML=`<h3>${eras[k].h}</h3><p>${eras[k].p}</p>`;$$('.tab').forEach(t=>t.classList.toggle('on',t.dataset.e===k))};
+  $$('.tab').forEach(t=>t.onclick=()=>setEra(t.dataset.e));setEra('b');
+  const pick=(c,save)=>{const d=a.choices[+c.dataset.k];if(save){picks[a.id]=+c.dataset.k;store.set('picks',picks)}$$('.choice').forEach(x=>x.classList.toggle('on',x===c));$('#out').classList.add('on');$('#outp').textContent=d.o;const mt=$('#mt');mt.style.width='0';mt.style.setProperty('--bw',(10000/d.m)+'%');requestAnimationFrame(()=>requestAnimationFrame(()=>mt.style.width=d.m+'%'));$('#mv').textContent=d.m+'%'};
+  $$('.choice').forEach(c=>c.onclick=()=>pick(c,true));
+  if(picks[a.id]!=null)pick($$('.choice')[picks[a.id]],false);
+  const count=el=>{const n=+el.dataset.n,dec=+el.dataset.dec;if(reduce){el.textContent=n.toFixed(dec);return}let t0;const f=t=>{t0=t0||t;const p=Math.min(1,(t-t0)/1500),e=1-Math.pow(1-p,3);el.textContent=(n*e).toFixed(dec);if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)};
+  const io='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){count(e.target);io.unobserve(e.target)}}),{threshold:.6}):null;
+  $$('.stat b[data-n]').forEach(el=>io?io.observe(el):count(el));
+  const tw=$('#tw'),txt=a.note.t;
+  if(reduce)tw.textContent=txt;else{let k=0;const iv=setInterval(()=>{tw.textContent=txt.slice(0,++k);if(k>=txt.length)clearInterval(iv)},11);cleanup=()=>clearInterval(iv)}
+  const key=e=>{if(e.target.tagName==='INPUT'&&e.target.type!=='range')return;if(e.key==='ArrowRight'&&e.shiftKey)location.hash='#a-'+next.id;if(e.key==='ArrowLeft'&&e.shiftKey)location.hash='#a-'+prev.id};
+  addEventListener('keydown',key);const c0=cleanup;cleanup=()=>{c0();removeEventListener('keydown',key);if(io)io.disconnect()};
+}
+
+/* ---------- Solutions Lab ---------- */
+function renderLab(id){
+  show('lab');buildNav('lab');
+  $('#gtabs').innerHTML=ART.map(a=>`<a href="#lab-${a.id}" style="--c:${a.accent}" class="${a.id===id?'on':''}">${a.n}. ${a.game}</a>`).join('');
+  const box=$('#gbox');box.style.setProperty('--c',byId[id].accent);
+  cleanup=G[id](box)||(()=>{});
+}
+
+/* ---- 1 water ---- */
+G.water=el=>{
+  const H=[['🪥','Tap runs while you brush',12,'Turn the tap off'],['💧','A dripping tap',20,'Fix the leak'],['🚿','A 12-minute shower',40,'Cut it to 4 minutes'],['🌱','Watering the garden at noon',50,'Water in the evening, with a can'],['🚗','Washing the car with a hose',100,'Use a bucket instead'],['🧺','Half-empty washing machine',25,'Wait for a full load']];
+  const fixed=new Set();let day=0,tank=3000,over=false;
+  el.innerHTML=`<div class="game"><h3>💧 Drop Defenders</h3><p class="sub">A drought month. Your household has 3,000 litres to last 30 days, plus a small 300 L ration top-up each week. Every wasteful habit drains the tank, so press a habit to fix it before the water runs out. (Litres are rough everyday estimates.)</p>
+  <div class="row2"><div class="tiles" id="wt">${H.map((h,i)=>`<button class="tile" data-i="${i}"><span class="em">${h[0]}</span><span><b>${h[1]}</b><small>${h[3]} · saves ${h[2]} L/day</small></span></button>`).join('')}</div>
+  <div><div class="tank"><i id="wi"></i><span id="wl"></span></div><div class="stat-row"><span class="chip">Day <b id="wd">0</b>/30</span><span class="chip">Using <b id="wu"></b> L/day</span><span class="chip">Wasting <b id="ww"></b> L/day</span></div></div></div>
+  <div class="msg" id="wm"></div><p style="margin-top:14px"><button class="btn sm" id="wr">↻ Restart</button></p></div>`;
+  const waste=()=>H.reduce((s,h,i)=>s+(fixed.has(i)?0:h[2]),0);
+  const draw=()=>{$('#wi',el).style.height=Math.min(100,tank/3000*100)+'%';$('#wl',el).textContent=Math.round(tank)+' L left';$('#wd',el).textContent=day;$('#wu',el).textContent=80+waste();$('#ww',el).textContent=waste();$$('.tile',el).forEach((t,i)=>t.classList.toggle('fixed',fixed.has(i)))};
+  const end=win=>{over=true;const m=$('#wm',el);m.className='msg on'+(win?'':' bad');m.innerHTML=win?`<b>You made it to day 30 with ${Math.round(tank)} litres left.</b> Small habits, repeated by millions of people, are a real part of the solution. But remember the other half: 70% of withdrawals go to farming and industry, so fixing leaky pipes and sharing water fairly matters just as much.`:`<b>Day ${day}: Day Zero.</b> The tank is empty. In real cities, "Day Zero" has been a genuine threat (Cape Town came close in 2018). Restart and fix the biggest wasters first.`};
+  $$('.tile',el).forEach(t=>t.onclick=()=>{if(over)return;fixed.add(+t.dataset.i);draw()});
+  const iv=setInterval(()=>{if(over)return;day++;tank-=80+waste();if(day%7===0)tank+=300;if(tank<=0){tank=0;draw();end(false)}else if(day>=30){draw();end(true)}else draw()},1300);
+  draw();$('#wr',el).onclick=()=>{cleanup();cleanup=G.water(el)};
+  return()=>clearInterval(iv);
+};
+
+/* ---- 2 forest ---- */
+G.forest=el=>{
+  const N=40,GOAL=18,P=[['🛡️','Protected area',12,.45],['♻️','Recycled & certified wood',8,.6],['🤝','Indigenous land rights',16,.4]],Z=[['🐦',3],['🦋',6],['🦌',9],['🦉',12],['🐒',15],['🐆',18]];
+  const st=Array(N).fill(0),age=Array(N).fill(0),cut=Array(N).fill(false);let seeds=8,time=90,tick=0,over=false;const own=new Set();
+  el.innerHTML=`<div class="game"><h3>🌳 Replant the Forest</h3><p class="sub">Loggers cut down a tree every second. Seeds arrive over time: press a bare plot to plant one (2 seeds). Protections cost seeds but slow the chainsaws. Grow <b>18 mature trees</b> (🌳) in 90 seconds and the wildlife returns. Hint: can you win by planting alone?</p>
+  <div class="stat-row"><span class="chip">🌰 Seeds <b id="fs"></b></span><span class="chip">⏱ <b id="ft"></b>s</span><span class="chip">🌳 Mature <b id="fm"></b>/18</span><span class="chip">🪓 Logging speed <b id="fl"></b></span></div><div class="zoo" id="fz">${Z.map(z=>`<span title="Returns at ${z[1]} mature trees">${z[0]}</span>`).join('')}</div>
+  <div class="row2"><div class="plots" id="fp">${Array.from({length:N},(_, i)=>`<button class="plot" data-i="${i}"></button>`).join('')}</div>
+  <div><b>Protections</b><div id="fpr" style="margin-top:8px"></div></div></div><div class="msg" id="fm2"></div><p style="margin-top:14px"><button class="btn sm" id="fr">↻ Restart</button></p></div>`;
+  const mat=()=>st.filter(s=>s===3).length,mult=()=>[...own].reduce((m,i)=>m*P[i][3],1);
+  const draw=()=>{$('#fs',el).textContent=seeds;$('#ft',el).textContent=Math.max(0,Math.ceil(time));const m=mat();$('#fm',el).textContent=m;
+    $$('.plot',el).forEach((b,i)=>{b.className='plot'+(st[i]?' t'+st[i]:'');b.textContent=st[i]?['','🌱','🌿','🌳'][st[i]]:(cut[i]?'🪵':'')});
+    $$('#fz span',el).forEach((s,i)=>s.classList.toggle('on',m>=Z[i][1]));
+    $('#fl',el).textContent=Math.round(mult()*100)+'%';
+    $$('#fpr .toggle',el).forEach((b,i)=>{const on=own.has(i);b.classList.toggle('on',on);b.disabled=on||seeds<P[i][2]||over;b.style.opacity=b.disabled&&!on?.55:1;$('small',b).textContent=on?'Active · logging −'+Math.round((1-P[i][3])*100)+'%':P[i][2]+' seeds · cuts logging by '+Math.round((1-P[i][3])*100)+'%'})};
+  $('#fpr',el).innerHTML=P.map((p,i)=>`<button class="toggle" data-i="${i}"><span class="sw"></span><span><b>${p[0]} ${p[1]}</b><br><small style="color:var(--muted)"></small></span></button>`).join('');
+  $$('#fpr .toggle',el).forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(over||own.has(i)||seeds<P[i][2])return;seeds-=P[i][2];own.add(i);draw()});
+  const end=win=>{over=true;const m=$('#fm2',el);m.className='msg on'+(win?'':' bad');m.innerHTML=win?`<b>Forest restored in ${90-Math.ceil(time)} seconds!</b> The animals are back. Notice what it took: protection <i>and</i> planting together. Planting alone can't outrun the chainsaws, and a young forest still isn't an old one. Protecting what already stands is the cheapest fix.`:`<b>Time's up with ${mat()} mature trees.</b> ${own.size?'Close! Buy protections earlier so more of your trees survive long enough to grow.':'Planting alone can\'t keep up with logging. Spend seeds on protections first, then plant.'}`;draw()};
+  $$('.plot',el).forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(over||st[i]||seeds<2)return;seeds-=2;st[i]=1;age[i]=0;cut[i]=false;draw()});
+  const iv=setInterval(()=>{if(over)return;tick++;time-=.5;seeds++;
+    for(let i=0;i<N;i++)if(st[i]){age[i]++;st[i]=age[i]>=14?3:age[i]>=6?2:1}
+    if(tick%2===0){const live=st.map((s,i)=>s?i:-1).filter(i=>i>=0);if(live.length&&Math.random()<mult()){const i=live[Math.random()*live.length|0];st[i]=0;cut[i]=true}}
+    draw();if(mat()>=GOAL)end(true);else if(time<=0)end(false)},500);
+  draw();$('#fr',el).onclick=()=>{cleanup();cleanup=G.forest(el)};
+  return()=>clearInterval(iv);
+};
+
+/* ---- 3 sea ---- */
+G.sea=el=>{
+  const A=[['⚡','Switch power to wind & solar'],['🌳','Stop deforestation'],['🚆','Electric transport & less flying'],['🏭','Cleaner industry & efficiency'],['🔥','Cut methane (farms & gas leaks)']];
+  const S=[{n:'SSP5-8.5',t:'Very high emissions',m:.77,lo:.63,hi:1.01},{n:'SSP3-7.0',t:'High emissions',m:.68,lo:.55,hi:.90},{n:'SSP2-4.5',t:'Middle of the road',m:.56,lo:.44,hi:.76},{n:'SSP1-2.6',t:'Low emissions',m:.44,lo:.32,hi:.62},{n:'SSP1-1.9',t:'Very low emissions',m:.38,lo:.28,hi:.55}];
+  const map=[0,1,2,2,3,4],on=new Set();
+  const bl=BLD.map(([x,w,h],i)=>`<rect x="${x*.78+10}" y="${300-h*.8}" width="${w*.78}" height="${h*.8}" fill="${['#8fa5bd','#7d93ad','#6f87a2'][i%3]}"/>`).join('');
+  el.innerHTML=`<div class="game"><h3>🌊 Coastline Simulator</h3><p class="sub">Switch on climate actions and watch what happens to a coastal city by 2100. Scenarios and ranges come from the IPCC's Sixth Assessment Report. This is a simplified teaching model: real outcomes depend on what every country does, and the sea keeps rising for centuries afterwards.</p>
+  <div class="row2"><div><div id="sa"></div></div><div><div class="cityviz"><svg viewBox="0 0 640 400" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b6e9e"/><stop offset="1" stop-color="#bfe3f5"/></linearGradient></defs><rect width="640" height="400" fill="url(#sk)"/>${bl}<rect y="300" width="640" height="100" fill="#4a6a4a"/><g id="wl" style="transform:translateY(300px);transition:transform 1.4s cubic-bezier(.2,.8,.2,1)"><rect y="0" width="640" height="400" fill="#1f8aa3" opacity=".78"/><rect y="0" width="640" height="5" fill="#bff" opacity=".7"/></g></svg></div>
+  <div class="stat-row"><span class="chip">Scenario <b id="sn"></b></span><span class="chip">Sea level by 2100 <b id="sm"></b></span><span class="chip">Likely range <b id="sr"></b></span></div><p id="sx" style="color:var(--muted);font-size:.9rem"></p></div></div></div>`;
+  $('#sa',el).innerHTML=A.map((a,i)=>`<button class="toggle" data-i="${i}"><span class="sw"></span><span style="font-size:1.4rem">${a[0]}</span><b>${a[1]}</b></button>`).join('');
+  const draw=()=>{const s=S[map[on.size]];$('#sn',el).textContent=s.n+' · '+s.t;$('#sm',el).textContent=s.m.toFixed(2)+' m';$('#sr',el).textContent=s.lo+'–'+s.hi+' m';$('#wl',el).style.transform=`translateY(${300-s.m*170}px)`;
+    $('#sx',el).textContent=on.size===0?'With no action, the highest-emission path puts the waterline above the lower floors. (Water level is drawn exaggerated so it is visible.)':on.size===5?'With every action on, you are close to the lowest-emission path. Less than half the rise, and defences become affordable.':on.size+' of 5 actions on. Each one removes some of the rise, but it takes all of them together to make a big difference.';
+    $$('.toggle',el).forEach(b=>b.classList.toggle('on',on.has(+b.dataset.i)))};
+  $$('.toggle',el).forEach(b=>b.onclick=()=>{const i=+b.dataset.i;on.has(i)?on.delete(i):on.add(i);draw()});
+  draw();return()=>{};
+};
+
+/* ---- 4 migration story ---- */
+G.migration=el=>{
+  const N={
+   s:{t:"You are Amara, 16. Your family farms a small plot where the rains have failed three seasons in a row. The well is half empty. At dinner your father asks everyone what to do. (Amara is a fictional character.)",o:[["Stay and hope the rains return","a"],["Join neighbours in a village adaptation programme: drip irrigation, drought-tough seeds and a rain-alert phone service","b"],["Send your older brother to the city to find work","c"]]},
+   a:{t:"The fourth season fails too. You sell the goats to buy food. Hunger has arrived, and so has talk of leaving. Your father says quietly: \"We can't stay.\"",o:[["Leave for the nearest city together","city"],["Stay one more season","bad"]]},
+   b:{t:"The programme isn't a miracle, but the drip lines and tougher seeds give you a small harvest when your neighbours' fields give nothing. An alert on your mother's phone warns of a heatwave two days early, and you save the seedlings.",o:[["Keep farming, because this land is home","stay"],["Send your brother to work in the city as well, as a backup","both"]]},
+   c:{t:"Your brother finds day work in the city and sends money home. But he lives in a flood-prone settlement with no address and no papers. The money helps, though the farm still struggles.",o:[["Join him in the city","city"],["Stay with the farm and wait","bad"]]},
+   city:{t:"The city isn't ready for you. Rent is high, work is informal, and without an address you can't enrol in school or see a doctor. A volunteer tells you about a new registration scheme: a \"migration pass\" that gives temporary legal status and access to services.",o:[["Apply for the pass","pass"],["Stay unregistered and work off the books","risk"]]},
+   stay:{e:1,h:"You stayed by choice",t:"Amara studies at the village school and her family still farms. With support, they kept the option to stay, and that is the point of adaptation: migration becomes a choice, not an escape.",l:"The World Bank's Groundswell report finds that strong climate and development action could reduce internal climate migration by up to 80%."},
+   both:{e:1,h:"A resilient family",t:"The farm survives and your brother's wages give the family a cushion. Part of the family is still on the farm and part in the city, and neither is in crisis.",l:"Moving can also be a smart adaptation, when it's planned and supported rather than forced."},
+   pass:{e:1,h:"Pass granted",stamp:1,t:"You get your pass. It's temporary and it isn't home. But it opens a school place, a health clinic and legal work. The family slowly rebuilds, and one day you teach others how the scheme works.",l:"There is currently no legal category for \"climate refugees\". Planned, fair pathways could protect people who have no choice but to move."},
+   risk:{e:1,bad:1,h:"Living in the shadows",t:"Without papers you can be fired without pay, you can't report abuse, and the next flood takes everything from the settlement. Years pass, and it's hard to see the way back.",l:"Informal settlements are often in the most flood-prone parts of cities, so migrants frequently move from one climate risk to another."},
+   bad:{e:1,bad:1,h:"The hungry season",t:"The fifth season fails. With no savings and no support, the family leaves in the middle of the year, in a hurry and with nothing, the way millions are expected to move if nothing changes.",l:"Unplanned, forced movement is far harder and more dangerous than planned adaptation or planned relocation."}
+  };
+  let k='s';
+  const draw=()=>{const n=N[k];el.innerHTML=`<div class="game"><h3>🧭 The Journey of Amara</h3><p class="sub">A choose-your-own-path story. Your decisions change where Amara's family ends up.</p>${n.e?`<h3 style="color:${n.bad?'#ff8f7a':'var(--c)'}">${n.h}</h3>${n.stamp?'<div class="stamp">MIGRATION PASS</div>':''}`:''}<p class="story">${n.t}</p>${n.e?`<div class="msg on ${n.bad?'bad':''}"><b>What the research says.</b> ${n.l}</div><p style="margin-top:16px"><button class="btn sm" id="mr">↻ Try another path</button> <a class="btn sm" href="#a-migration">← Back to the artifact</a></p>`:`<div class="opts">${n.o.map((o,i)=>`<button class="opt" data-i="${i}">${o[0]}</button>`).join('')}</div>`}</div>`;
+    $$('.opt',el).forEach(b=>b.onclick=()=>{k=n.o[+b.dataset.i][1];draw()});const r=$('#mr',el);if(r)r.onclick=()=>{k='s';draw()}};
+  draw();return()=>{};
+};
+
+/* ---- 5 food ---- */
+G.food=el=>{
+  const POOL=[{n:'💧 Drip irrigation',c:4,d:'Drought losses −50%',f:s=>s.dl*=.5},{n:'🌾 Drought-tolerant seeds',c:3,d:'Drought losses −30%, yield +10%',f:s=>{s.dl*=.7;s.y*=1.1}},{n:'🧊 Cold storage',c:3,d:'Food waste drops from 30% to 10%',f:s=>s.w=Math.min(s.w,.1)},{n:'🪱 Healthy soil (compost, cover crops)',c:3,d:'Yield +25%',f:s=>s.y*=1.25},{n:'📱 Weather alerts',c:2,d:'Drought losses −15%',f:s=>s.dl*=.85},{n:'🚜 Expand the fields',c:2,d:'Yield +30%, but drought losses +20%',f:s=>{s.y*=1.3;s.dl*=1.2}}];
+  const PD=[.2,.3,.4,.5,.6],NEED=60;let s,season,coins,own,log,offer,over;
+  const reset=()=>{s={y:80,dl:.6,w:.3};season=0;coins=6;own=new Set();log=[];over=false;offer=POOL.map((_,i)=>i)};
+  const total=()=>log.reduce((a,l)=>a+l.h,0);
+  const draw=()=>{
+    const bars=log.map((l,i)=>`<div style="flex:1;text-align:center"><div style="height:120px;display:flex;align-items:flex-end;justify-content:center;position:relative"><div style="width:70%;height:${Math.min(100,l.h/150*100)}%;background:${l.d?'#c9763a':'#f4c542'};border-radius:6px 6px 0 0"></div><div style="position:absolute;left:0;right:0;bottom:${NEED/150*100}%;border-top:1px dashed #fff8"></div></div><small>Y${i+1} ${l.d?'🔥 drought':'☀️ normal'}<br><b>${Math.round(l.h)}</b> meals</small></div>`).join('');
+    el.innerHTML=`<div class="game"><h3>🌾 Fill the Harvest</h3><p class="sub">Run a farm for 5 seasons. Each season you earn 3 coins to invest, then the weather hits, and droughts get more likely every year. Your village needs <b>60 meals</b> a season (300 in total). Dashed line = what the village needs.</p>
+    <div class="stat-row"><span class="chip">Season <b>${Math.min(season+1,5)}</b>/5</span><span class="chip">🪙 Coins <b>${coins}</b></span>${season<5?`<span class="chip">Drought chance this season <b>${Math.round(PD[season]*100)}%</b></span><span class="chip">Expected meals (no drought) <b>${Math.round(s.y*(1-s.w))}</b></span>`:''}<span class="chip">Total fed <b>${Math.round(total())}</b>/300</span></div>
+    ${log.length?`<div class="chartbox" style="display:flex;gap:8px;margin:12px 0">${bars}</div>`:''}
+    ${over?`<div class="msg on ${total()>=300?'':'bad'}"><b>${total()>=300?'Your village is fed!':'Your village goes hungry.'}</b> You produced ${Math.round(total())} of the 300 meals needed. ${total()>=300?'You prepared early, and preparation is what separates a bad year from a famine.':'Droughts are random, but being ready for them isn\'t. Try investing in drought protection and storage early.'}</div><p style="margin-top:14px"><button class="btn sm" id="fh">↻ Play again</button> <a class="btn sm" href="#a-food">← Back to the artifact</a></p>`
+    :`<p style="margin:10px 0 8px"><b>Invest before season ${season+1}:</b> <small style="color:var(--muted)">(you can buy several if you have the coins)</small></p><div class="tiles">${offer.filter(i=>!own.has(i)).map(i=>`<button class="tile" data-i="${i}" ${coins<POOL[i].c?'disabled style="opacity:.5"':''}><span><b>${POOL[i].n}</b> · ${POOL[i].c} 🪙<small>${POOL[i].d}</small></span></button>`).join('')}</div><p style="margin-top:14px"><button class="btn solid sm" id="fgo">▶ Start season ${season+1}</button></p>`}</div>`;
+    $$('.tile',el).forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(coins<POOL[i].c)return;coins-=POOL[i].c;own.add(i);POOL[i].f(s);draw()});
+    const go=$('#fgo',el);if(go)go.onclick=()=>{const d=Math.random()<PD[season];const h=s.y*(d?1-Math.min(.95,s.dl):1)*(1-s.w);log.push({h,d});season++;coins+=3;if(season>=5)over=true;draw()};
+    const ag=$('#fh',el);if(ag)ag.onclick=()=>{reset();draw()}};
+  reset();draw();return()=>{};
+};
+
+/* ---- 6 energy ---- */
+G.energy=el=>{
+  const SRC=[['fossil','🏭 Coal & gas','#8a8a92'],['solar','☀️ Solar','#ffd166'],['wind','🌬️ Wind','#7fd6ff'],['firm','💧 Hydro, geothermal & nuclear','#b79cff']];
+  const v={fossil:70,solar:10,wind:10,firm:10};let bat=0;
+  const dem=h=>.65+.35*Math.exp(-Math.pow((h-8)/2,2))+.75*Math.exp(-Math.pow((h-19)/2.2,2));
+  const sol=h=>Math.max(0,Math.sin(Math.PI*(h-6)/12)),wnd=h=>.35+.2*Math.sin(h/3.8+1);
+  function sim(){const tot=Object.values(v).reduce((a,b)=>a+b,0)||1,sh={};for(const k in v)sh[k]=v[k]/tot;const C=3,B=bat/100*8;let lvl=B*.5;const rows=[];let fosSum=0,dSum=0,out=0;
+    for(let pass=0;pass<2;pass++){rows.length=0;fosSum=0;dSum=0;out=0;
+      for(let h=0;h<24;h++){const d=dem(h),fos=sh.fossil*C*.85,firm=sh.firm*C*.85,so=sh.solar*C*sol(h),wi=sh.wind*C*wnd(h);
+        const uF=Math.min(firm,d),uS=Math.min(so,d-uF),uW=Math.min(wi,d-uF-uS);let def=d-uF-uS-uW;const surplus=(firm+so+wi)-(uF+uS+uW);
+        const bd=Math.min(lvl,def);lvl-=bd;def-=bd;const uFo=Math.min(fos,def);def-=uFo;lvl=Math.min(B,lvl+surplus*.9);
+        rows.push({d,uF,uS,uW,bd,uFo,un:def});fosSum+=uFo;dSum+=d;if(def>.03)out++}}
+    return{sh,rows,out,carbon:fosSum/dSum*100}}
+  el.innerHTML=`<div class="game"><h3>⚡ Power the City</h3><p class="sub">Design the energy mix for a city. Fossil fuels are reliable but dirty. Solar and wind are clean but depend on the weather. Batteries save surplus for the evening peak. Goal: <b>no blackout hours</b> and <b>fossil power under 10%</b>. (A simplified 24-hour model.)</p>
+  <div class="row2"><div>${SRC.map(s=>`<div class="sl"><span>${s[1]}</span><input type="range" min="0" max="100" value="${v[s[0]]}" data-k="${s[0]}" style="accent-color:${s[2]}"><b id="p_${s[0]}"></b></div>`).join('')}<div class="sl"><span>🔋 Battery storage</span><input type="range" min="0" max="100" value="0" id="bat" style="accent-color:#2ee6a6"><b id="p_bat">0%</b></div>
+  <div class="stat-row"><span class="chip">Blackout hours <b id="eo"></b></span><span class="chip">Fossil share <b id="ec"></b></span></div><div class="msg" id="em"></div></div>
+  <div class="chartbox"><svg id="ech" viewBox="0 0 480 220" style="width:100%"></svg><div class="stat-row" style="font-size:.78rem;justify-content:center">${SRC.map(s=>`<span class="chip" style="border-color:${s[2]}">${s[1].split(' ')[0]}</span>`).join('')}<span class="chip" style="border-color:#2ee6a6">🔋 battery</span><span class="chip" style="border-color:#ff5d5d">⚠ blackout</span></div></div></div></div>`;
+  const draw=()=>{const r=sim();for(const s of SRC)$('#p_'+s[0],el).textContent=Math.round(r.sh[s[0]]*100)+'%';$('#p_bat',el).textContent=bat+'%';$('#eo',el).textContent=r.out+' h';$('#ec',el).textContent=Math.round(r.carbon)+'%';
+    const sx=480/24,sy=90;let g='<line x1="0" y1="200" x2="480" y2="200" stroke="#2a3a5a"/>';
+    r.rows.forEach((o,h)=>{let y=200;[[o.uFo,'#8a8a92'],[o.uF,'#b79cff'],[o.uS,'#ffd166'],[o.uW,'#7fd6ff'],[o.bd,'#2ee6a6'],[o.un,'#ff5d5d']].forEach(([val,c])=>{const ht=val*sy;if(ht<.2)return;y-=ht;g+=`<rect x="${h*sx+2}" y="${y.toFixed(1)}" width="${sx-4}" height="${ht.toFixed(1)}" fill="${c}"/>`})});
+    g+='<polyline fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="4 3" points="'+r.rows.map((o,h)=>`${(h*sx+sx/2).toFixed(0)},${(200-o.d*sy).toFixed(1)}`).join(' ')+'"/>';
+    for(let h=0;h<24;h+=6)g+=`<text x="${h*sx+4}" y="215" font-size="10" fill="#97a3bb">${h}:00</text>`;
+    $('#ech',el).innerHTML=g;const m=$('#em',el);
+    if(r.out===0&&r.carbon<=10){m.className='msg on';m.innerHTML='<b>The lights stay on.</b> A clean, reliable grid, using a mix of sources plus storage. That is the energy of tomorrow.'}
+    else{m.className='msg on bad';m.innerHTML=r.out>0?`<b>${r.out} blackout hour${r.out>1?'s':''}.</b> Add steady clean power or more battery for the evening peak.`:'<b>Reliable, but too dirty.</b> Replace more fossil power with clean sources.'}};
+  $$('input[data-k]',el).forEach(i=>i.oninput=()=>{v[i.dataset.k]=+i.value;draw()});$('#bat',el).oninput=e=>{bat=+e.target.value;draw()};
+  draw();return()=>{};
+};
+
+/* ---------- finale ---------- */
+function renderEnd(){
+  show('end');buildNav('');
+  const v=store.get('visitor','');
+  const chosen=ART.filter(a=>picks[a.id]!=null);
+  const score=chosen.length?Math.round(chosen.reduce((s,a)=>s+a.choices[picks[a.id]].m,0)/chosen.length):null;
+  const verdict=score==null?'':score>=75?'A future worth inheriting. Most of these artifacts will never need to exist.':score>=45?'A mixed future: some disasters avoided, others only delayed.':'The museum stays full. This is the 2126 our artifacts warn about.';
+  const rows=ART.map(a=>{const k=picks[a.id];return k==null?`<span>${a.n}. ${a.name}</span><span style="color:var(--muted)">No choice made</span><a href="#a-${a.id}" style="color:var(--gold);font-size:.82rem">choose</a>`:`<span>${a.n}. ${a.name}</span><div class="bar"><i style="width:${a.choices[k].m}%;background:${a.accent}"></i></div><small style="color:var(--muted)">${esc(a.choices[k].t)}</small>`}).join('');
+  $('#endbox').innerHTML=`<div class="cert"><span class="eyebrow">Temporal Archaeology Division · Year 2126</span><h2>Certificate of Time Archaeology</h2><p style="color:var(--muted)">This certifies that</p><div><input id="vn" placeholder="Visitor's name" value="${esc(v)}" aria-label="Visitor's name"></div><p style="color:var(--muted)">examined all six artifacts of <b style="color:var(--ink)">The Last Museum of Tomorrow</b> and learned this: the future is not something that happens to us. It is something we make, one choice at a time.</p>
+  ${score!=null?`<h3 style="margin-top:22px">The 2126 your choices built</h3><div style="font:600 2.6rem/1.1 Georgia,serif;color:var(--gold)">${score}%</div><p class="verdict">${verdict}</p><div class="fut">${rows}</div><p style="color:var(--muted);font-size:.78rem">Average of the illustrative meters from each "Choose your path" panel.</p>`:''}
+  <h3 style="margin-top:22px">Six things you can do this week</h3>
+  <ul>${ART.map(a=>`<li><b>${a.n}. ${a.name}</b><br><small>${a.action}</small></li>`).join('')}</ul>
+  ${/^Archaeologist \d$/.test(TEAM.names[0])?'':`<p style="margin-top:18px;color:var(--muted)">Curators: <b style="color:var(--ink)">${esc(TEAM.names.join(' & '))}</b> · ${esc(TEAM.school)} · ${esc(TEAM.event)}</p>`}
+  <div class="noprint" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px"><button class="btn solid" id="pr">🖨 Print certificate</button><a class="btn" href="#gallery">Back to the main hall</a><button class="btn" id="rs">↺ Reset museum for next visitor</button></div></div>`;
+  $('#vn').oninput=e=>store.set('visitor',e.target.value);
+  $('#pr').onclick=()=>{try{print()}catch(e){}};
+  $('#rs').onclick=()=>{visited=new Set();picks={};store.set('visited',[]);store.set('picks',{});store.set('visitor','');location.hash='#intro'};
+}
+
+/* ---------- stars ---------- */
+(function(){const c=$('#stars'),x=c.getContext('2d');let w,h,S=[];const rs=()=>{w=c.width=innerWidth;h=c.height=innerHeight;S=Array.from({length:Math.min(160,w*h/9000|0)},()=>({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1.3+.2,p:Math.random()*6.28,s:Math.random()*.02+.005}))};rs();addEventListener('resize',rs);
+  const f=()=>{x.clearRect(0,0,w,h);for(const s of S){s.p+=s.s;x.globalAlpha=.25+.5*Math.abs(Math.sin(s.p));x.fillStyle='#cfe0ff';x.beginPath();x.arc(s.x,s.y,s.r,0,6.283);x.fill()}if(!reduce)requestAnimationFrame(f)};f()})();
+
+route();
+</script>
+</body>
+</html>
